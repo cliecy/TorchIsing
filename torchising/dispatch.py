@@ -85,3 +85,24 @@ kernel void anneal(device float *x, device float *z, device const float *a,
         + loop
         + "}"
     ).anneal
+
+
+COOP_LIMIT = 4096
+
+
+@cache
+def metal_coop(k):
+    size = next(limit for limit in (64, 256, 1024, 4096) if k <= limit)
+    source = Path(__file__).with_name("coop.h").read_text()
+    source = source.replace(
+        "threadgroup float sh[4096];", f"threadgroup float sh[{size}];"
+    )
+    return torch.mps.compile_shader(source).anneal
+
+
+def coop_group(k, groups):
+    if k <= 64 or groups >= 256:
+        return 32
+    if k >= 256:
+        return 256
+    return 128

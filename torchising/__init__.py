@@ -2,7 +2,16 @@ from importlib.util import find_spec
 from dataclasses import dataclass
 from time import perf_counter
 import torch
-from .dispatch import choose, resolve, sync, cpu, metal
+from .dispatch import (
+    choose,
+    resolve,
+    sync,
+    cpu,
+    metal,
+    metal_coop,
+    coop_group,
+    COOP_LIMIT,
+)
 
 
 @dataclass
@@ -181,7 +190,13 @@ class SimulatedAnnealing:
             args = (x, z, a, w, ids, u, temp, counts)
             dims = (n, k, r, s, sign, int(low))
             if backend == "metal":
-                metal()(*args, *dims, threads=b * r)
+                if k <= COOP_LIMIT:
+                    group = coop_group(k, b * r)
+                    metal_coop(k)(
+                        *args, *dims, threads=b * r * group, group_size=group
+                    )
+                else:
+                    metal()(*args, *dims, threads=b * r)
             else:
                 cpu(self.dtype)(*(t.data_ptr() for t in args), *dims, b * r)
         elif backend == "triton":

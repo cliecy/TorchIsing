@@ -12,3 +12,6 @@ Fused CUDA through width 8192, asynchronous transfers, one-call model helpers an
 
 # 0.4.0
 Added solve_sparse with native CPU annealing, pair moves, a signed parity check and tabu refinement. CUDA and MPS have a bounded-degree colored solver. Public comparison and generalization panels cover 296 cases.
+
+# Unreleased
+Cooperative threadgroup-per-replica Metal kernel in torchising/coop.h for dense and low-rank runs up to width 4096, preserving accepted moves and energies. See DEVICES.md.
