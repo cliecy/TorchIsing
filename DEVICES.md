@@ -13,6 +13,32 @@ Warm median milliseconds. Each column uses a separate explicit device. CPU and M
 
 Ten seeds per fixed synthetic workload. All devices matched best energies and total accepted moves per seed. Every 16-variable run reached the exact minimum −36. These integer inputs do not establish parity on arbitrary floating-point coefficients. MPS single-problem latency remains a bottleneck.
 
+## Cooperative Metal kernel
+
+Superseded for most dense and low-rank shapes by a threadgroup-per-replica Metal kernel (`torchising/coop.h`). Replica `z` lives in threadgroup memory, the acceptance decision is made by lane zero, and accepted updates are split across the group. Low-rank dot products keep the reference summation order. Measured on the same M4 Pro with PyTorch 2.16.0, explicit `device="mps"`, 64 replicas × 512 proposals, FP32. Each value is the median of 16 solver seeds on one fixed integer problem, then the median of three paired before/after process runs; warm wall time through solver return, including preprocessing and scoring.
+
+| FP32 objective | Before ms | After ms | Ratio | Accepted moves / energy |
+|---|---:|---:|---:|---|
+| Dense 16 | 3.08 | 2.48 | noisy | identical |
+| Dense 64 | 3.26 | 1.41 | 2.3× | identical |
+| Dense 256 | 10.92 | 1.44 | 7.6× | identical |
+| Dense 512 | 21.19 | 1.54 | 13.7× | identical |
+| Dense 1024 | 46.00 | 1.87 | 24.6× | identical |
+| FM 512 rank 8 | 2.30 | 1.76 | 1.3× | identical |
+| FM 128 rank 64 | 5.83 | 3.17 | 1.8× | identical |
+| 32 × FM 128 rank 8 | 7.64 | 6.00 | 1.3× | identical |
+| 8 × dense 256 | 15.04 | 2.65 | 5.7× | identical |
+
+The historical script timed solver construction and the solve call, excluding host retrieval of the winner. It printed quality and acceptance statistics only for the last seed. The updated `benchmarks.mps` alternates both kernels, includes host retrieval, and checks all batch winners, scores and accepted-move totals for each seed outside the timed block. Its timings are not directly comparable to the historical table. `benchmarks.devices` validates scores after timing. Timings are noisy on a running desktop, so the before/after pairs were run back to back in separate processes. This is a development measurement on one machine and establishes no statistical significance or broader hardware claim. Explicit MPS on tiny host problems can still be slower than the native CPU path, which remains the automatic default for small host matrices.
+
+```sh
+python -m benchmarks.mps
+python -m benchmarks.devices mps
+python -m benchmarks.report .
+```
+
+`benchmarks.devices` appends a JSONL file in the current directory; `benchmarks.report` with no argument reads the archived `experiments/` results.
+
 ## Classical Ocean comparison on M4 Pro
 
 FP64 minimization from the same dense NumPy matrix to a host winner. Includes Ocean BQM construction and sample extraction, and TorchIsing tensor conversion and preprocessing. Ocean sampler reused. No model caching. Both use 64 reads × 512 proposals, geometric inverse temperatures 1 to 1000. Ocean updates temperature per sweep, TorchIsing per proposal. Random streams and incumbent reporting differ. All winners independently scored. No QPU.

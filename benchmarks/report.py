@@ -1,14 +1,18 @@
 """Print descriptive statistics from the v0.2 archive."""
 
+import sys
 from pathlib import Path
 import json
 import statistics as st
 
+root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("experiments")
 for path in [
-    *sorted(Path("experiments").glob("devices*.jsonl")),
-    Path("experiments/ocean.jsonl"),
-    Path("experiments/holdout.jsonl"),
+    *sorted(root.glob("devices*.jsonl")),
+    root / "ocean.jsonl",
+    root / "holdout.jsonl",
 ]:
+    if not path.exists():
+        continue
     groups = {}
     for row in map(json.loads, path.read_text().splitlines()):
         key = (row.get("case", row.get("n")), row.get("method", row.get("backend")))

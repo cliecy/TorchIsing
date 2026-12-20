@@ -150,3 +150,63 @@ def test_auto_polish_limit():
     assert result.best_energy.item() == -12
     with pytest.raises(ValueError):
         ti.solve_low_rank(torch.ones(3, 1), torch.ones(3), polish=True)
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="Apple")
+@pytest.mark.parametrize("n", [70, 300, 4096, 4097])
+def test_mps_coop_dense(n):
+    g = torch.Generator().manual_seed(55)
+    a = torch.randint(-2, 3, (n, n), generator=g).float()
+    replicas, steps = (3, 11) if n <= 300 else (1, 3)
+
+    def run(backend):
+        solver = ti.SimulatedAnnealing("mps", replicas, steps, 9, backend)
+        return solver.solve(a)
+
+    ref, out = run("torch"), run("auto")
+    assert ref.accepted_moves == out.accepted_moves
+    assert out.solver_metadata["backend"] == "metal"
+    torch.testing.assert_close(ref.energies.cpu(), out.energies.cpu())
+    for aa, bb in zip(ref.solutions.cpu().reshape(-1, replicas, n), out.solutions.cpu().reshape(-1, replicas, n)):
+        assert sorted(aa.tolist()) == sorted(bb.tolist())
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="Apple")
+@pytest.mark.parametrize("k", [64, 65, 256, 257, 1024, 1025, 4096, 4097])
+def test_mps_coop_low_rank_buckets(k):
+    g = torch.Generator().manual_seed(56)
+    v = torch.randint(-2, 3, (37, k), generator=g).float()
+    w = torch.randint(-2, 3, (37,), generator=g).float()
+
+    def run(backend):
+        solver = ti.SimulatedAnnealing("mps", 2, 7, 11, backend)
+        return solver.solve_low_rank(v, w, True)
+
+    ref, out = run("torch"), run("auto")
+    assert ref.accepted_moves == out.accepted_moves
+    assert out.solver_metadata["backend"] == "metal"
+    torch.testing.assert_close(ref.energies.cpu(), out.energies.cpu())
+    for aa, bb in zip(ref.solutions.cpu().reshape(-1, 2, 37), out.solutions.cpu().reshape(-1, 2, 37)):
+        assert sorted(aa.tolist()) == sorted(bb.tolist())
+
+
+def test_metal_coop_compiles_once_per_bucket(monkeypatch):
+    from types import SimpleNamespace
+    from torchising import dispatch
+
+    sources = []
+
+    def compile_shader(source):
+        sources.append(source)
+        return SimpleNamespace(anneal=object())
+
+    monkeypatch.setattr(torch.mps, "compile_shader", compile_shader, raising=False)
+    cached = dispatch._metal_coop_bucket
+    cached.cache_clear()
+    try:
+        for start, stop in [(1, 64), (65, 256), (257, 1024), (1025, 4096)]:
+            first = dispatch.metal_coop(start)
+            assert first is dispatch.metal_coop(stop)
+        assert len(sources) == len(set(sources)) == 4
+    finally:
+        cached.cache_clear()
