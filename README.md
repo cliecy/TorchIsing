@@ -1,6 +1,29 @@
 # TorchIsing
 
-Experimental classical simulated annealing for Ising, QUBO and batches of factorization machines. The CUDA path works directly on factors. No molecular dependencies or external services.
+Experimental classical simulated annealing for Ising, QUBO and batches of factorization machines. Native CPU, Apple Metal (MPS) and NVIDIA CUDA kernels work directly on factors. No molecular dependencies or external services.
+
+## Quick start
+
+```sh
+python -m pip install "git+https://github.com/cliecy/TorchIsing.git@v0.2.0"
+```
+
+```python
+import torchising as ti
+
+answer = ti.solve([[1, -3], [0, 1]], seed=42)
+print(answer.best_solution, answer.best_energy, answer.solver_metadata)
+```
+
+Pass device="cpu", "mps", "cuda" or "cuda:1" to pin execution. Auto prefers CUDA, then MPS for FP32, then CPU. On Macs with the native CPU extension, single host matrices up to 512 × 512, 64 replicas and 2048 steps use CPU by default. This heuristic extrapolates from [M4 Pro measurements](DEVICES.md). GPU-resident inputs on Mac stay on MPS. Results live on the selected device. Use .cpu() when passing results to a CPU model.
+
+| Device | Automatic fast path | Requirements |
+|---|---|---|
+| CPU | C, FP32 and FP64 | C compiler and Python development headers at installation |
+| Apple MPS | Metal, FP32 | MPS-enabled PyTorch with torch.mps.compile_shader |
+| NVIDIA CUDA | Triton, FP32 | Compatible Triton, compute capability 8+, dense N or factor rank ≤1024 |
+
+Unsupported fast-path configurations use the PyTorch implementation. Explicit MPS with FP64 is rejected. Pass backend="torch" to force reference execution. Use order="sequential" for cyclic proposals starting at variable zero, especially for several complete dense sweeps. Random proposals remain the default since short sequential runs can miss the tail of a problem.
 
 ## Install and run
 
@@ -30,7 +53,7 @@ result = solver.solve_low_rank(V, w, maximize=True)
 print(result.best_energy.shape)
 ```
 
-For a bRXNGenerator TorchFM instance use `solver.solve_fm(model)`. It maximizes by default and includes lin.bias. To obtain a v0-shaped solution use `result.best_solution.cpu().numpy()[None]`. All other entry points minimize by default. Triton supports only FP32 FM/low-rank inputs of rank 1–1024. Use backend="torch" for dense inputs or FP64.
+For a bRXNGenerator TorchFM instance use `solver.solve_fm(model)`. It maximizes by default and includes lin.bias. To obtain a v0-shaped solution use `result.best_solution.cpu().numpy()[None]`. All other entry points minimize by default. For sequential sweeps set steps to a multiple of N.
 
 ## Objectives
 
@@ -41,7 +64,7 @@ For a bRXNGenerator TorchFM instance use `solver.solve_fm(model)`. It maximizes 
 
 ## Why factors?
 
-Cache z = Σ xᵢvᵢ. Subtract self-interaction before flipping i. With d = 1 − 2xᵢ the energy change is d(wᵢ + vᵢ·(z − xᵢvᵢ)). On acceptance add dvᵢ to z. After O(NK) initialization, each proposal takes O(K) arithmetic. Triton assigns a warp per replica and undoes accepted moves after the best step in reverse order. This avoids a full incumbent copy each step. The eager reference still copies O(N) entries per step.
+Cache z = Σ xᵢvᵢ. Subtract self-interaction before flipping i. With d = 1 − 2xᵢ the energy change is d(wᵢ + vᵢ·(z − xᵢvᵢ)). On acceptance add dvᵢ to z. After O(NK) initialization, each proposal takes O(K) arithmetic. Triton assigns a warp per replica. All three specialized kernels undo accepted moves after the best step in reverse order. This avoids a full incumbent copy each step. The eager reference still copies O(N) entries per step.
 
 For R replicas and S steps, per-instance storage is O(NK + R(N+K+S)), including host-generated random streams and device history. Long runs can exhaust memory. FP32 drift can change acceptance or incumbent choice even though scores are recomputed at return. Validate sensitive workloads with FP64. No optimality guarantee.
 

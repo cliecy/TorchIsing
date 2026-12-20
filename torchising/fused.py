@@ -19,6 +19,7 @@ def anneal(
     S: tl.constexpr,
     D: tl.constexpr,
     B: tl.constexpr,
+    LOW: tl.constexpr,
 ):
     p = tl.program_id(0)
     batch = p // R
@@ -36,7 +37,11 @@ def anneal(
         v = tl.load(V + h * K + j, j < K, 0.0)
         bit = tl.load(x + i)
         d = 1.0 - 2.0 * bit
-        gain = D * d * (tl.load(W + h) + tl.sum(v * (z - bit * v), 0))
+        if LOW:
+            field = tl.load(W + h) + tl.sum(v * (z - bit * v), 0)
+        else:
+            field = 2.0 * tl.sum(tl.where(j == i, z, 0.0), 0) + d * tl.load(W + h)
+        gain = D * d * field
         ok = (gain >= 0.0) | (
             tl.load(U + a) < tl.exp(tl.minimum(0.0, gain / tl.load(T + t)))
         )

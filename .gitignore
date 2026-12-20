@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 build/
 /runs.jsonl
+*.so
+
+/devices-*.jsonl
+/ocean.jsonl
+/holdout.jsonl

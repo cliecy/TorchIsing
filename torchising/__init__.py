@@ -1,6 +1,8 @@
+from importlib.util import find_spec
 from dataclasses import dataclass
 from time import perf_counter
 import torch
+from .dispatch import choose, resolve, sync, cpu, metal
 
 
 @dataclass
@@ -20,25 +22,50 @@ class Result:
 class SimulatedAnnealing:
     def __init__(
         self,
-        device="cpu",
+        device="auto",
         num_replicas=64,
         steps=2000,
         seed=0,
-        backend="torch",
+        backend="auto",
         dtype=torch.float32,
+        order="random",
     ):
         if (
             min(num_replicas, steps) < 1
-            or backend not in ("torch", "triton")
+            or order not in ("random", "sequential")
+            or backend not in ("auto", "metal", "native", "torch", "triton")
             or dtype not in (torch.float32, torch.float64)
         ):
             raise ValueError("invalid annealing configuration")
-        self.device = device
+        self.auto = str(device) == "auto" and backend == "auto"
+        if str(device) == "auto":
+            device = {"native": "cpu", "metal": "mps", "triton": "cuda"}.get(
+                backend, device
+            )
+        self.device = resolve(device, dtype)
         self.r = num_replicas
         self.steps = steps
+        self.order = order
         self.seed = seed
         self.backend = backend
         self.dtype = dtype
+
+    def _target(self, a):
+        # Keep accelerator-resident inputs in place. Small host problems
+        # measured on M4 Pro benefit from avoiding Metal dispatch.
+        if self.auto and self.device.type == "mps" and find_spec("torchising._native"):
+            matrix = torch.as_tensor(a)
+            if (
+                matrix.device.type == "cpu"
+                and matrix.ndim in (2, 3)
+                and (matrix.ndim == 2 or matrix.shape[0] == 1)
+                and matrix.shape[-2] <= 512
+                and matrix.shape[-1] <= 512
+                and self.r <= 64
+                and self.steps <= 2048
+            ):
+                return torch.device("cpu")
+        return self.device
 
     def solve(self, Q, maximize=False, offset=0.0):
         return self._run(Q, None, maximize, offset)
@@ -60,8 +87,9 @@ class SimulatedAnnealing:
         )
 
     def solve_ising(self, J, h, maximize=False, offset=0.0):
-        J = torch.as_tensor(J, device=self.device, dtype=self.dtype)
-        h = torch.as_tensor(h, device=self.device, dtype=self.dtype)
+        target = self._target(J)
+        J = torch.as_tensor(J, device=target, dtype=self.dtype)
+        h = torch.as_tensor(h, device=target, dtype=self.dtype)
         if J.ndim != 2 or J.size(0) != J.size(1) or h.shape != J.shape[:1]:
             raise ValueError("expected square J and vector h")
         out = self.solve(
@@ -77,8 +105,16 @@ class SimulatedAnnealing:
     def _run(self, A, w, maximize, offset):
         start = perf_counter()
 
+        target = self._target(A)
+
+        # Fused kernels consume raw scalar buffers. An enclosing training
+        # autocast context must never narrow the projection allocation.
+        with torch.autocast(device_type=target.type, enabled=False):
+            return self._execute(A, w, maximize, offset, start, target)
+
+    def _execute(self, A, w, maximize, offset, start, target):
         def cast(a):
-            return torch.as_tensor(a, dtype=self.dtype, device=self.device).contiguous()
+            return torch.as_tensor(a, dtype=self.dtype, device=target).contiguous()
 
         a = cast(A)
         single = a.ndim == 2
@@ -99,23 +135,44 @@ class SimulatedAnnealing:
             if n != k:
                 raise ValueError("expected square Q")
             a = (a + a.mT) * 0.5
-            w = a.diagonal(dim1=1, dim2=2)
+            w = a.diagonal(dim1=1, dim2=2).contiguous()
         bias = cast(offset).expand(b)[:, None]
         r, s = self.r, self.steps
-        g = torch.Generator().manual_seed(self.seed)
-        x = torch.randint(2, (b, r, n), generator=g).to(dev, self.dtype)
+        g = torch.Generator(device="cpu").manual_seed(self.seed)
+        x = torch.randint(2, (b, r, n), generator=g, device="cpu").to(dev, self.dtype)
         z = x @ a
-        ids = torch.randint(n, (b, r, s), generator=g, dtype=torch.int32).to(dev)
-        u = torch.rand((b, r, s), generator=g, dtype=self.dtype).to(dev)
+        if self.order == "sequential":
+            ids = (
+                torch.arange(s, device=dev, dtype=torch.int32)
+                .remainder_(n)
+                .expand(b, r, s)
+                .clone()
+            )
+        else:
+            ids = torch.randint(
+                n, (b, r, s), generator=g, device="cpu", dtype=torch.int32
+            ).to(dev)
+        u = torch.rand((b, r, s), generator=g, device="cpu", dtype=self.dtype).to(dev)
         temp = torch.logspace(0, -3, s, device=dev, dtype=self.dtype)
         sign = 1 if maximize else -1
         counts = torch.zeros((b, r), device=dev, dtype=torch.int32)
-        if dev.type == "cuda":
-            torch.cuda.synchronize(dev)
+        sync(dev)
         prep = perf_counter() - start
-        if self.backend == "triton":
-            if not low or dev.type != "cuda" or self.dtype != torch.float32 or k > 1024:
-                raise ValueError("Triton requires CUDA FP32 factors with rank <=1024")
+        backend = choose(
+            self.backend,
+            dev,
+            self.dtype,
+            k,
+            max(a.numel(), x.numel(), z.numel(), ids.numel()),
+        )
+        if backend in ("native", "metal"):
+            args = (x, z, a, w, ids, u, temp, counts)
+            dims = (n, k, r, s, sign, int(low))
+            if backend == "metal":
+                metal()(*args, *dims, threads=b * r)
+            else:
+                cpu(self.dtype)(*(t.data_ptr() for t in args), *dims, b * r)
+        elif backend == "triton":
             from .fused import anneal
 
             with torch.cuda.device(dev):
@@ -135,6 +192,7 @@ class SimulatedAnnealing:
                     s,
                     sign,
                     1 << (k - 1).bit_length(),
+                    low,
                     num_warps=1,
                 )
         else:
@@ -173,8 +231,7 @@ class SimulatedAnnealing:
         e, order = e.sort(descending=maximize)
         x = x.gather(1, order[..., None].expand_as(x))
         total = int(counts.sum())
-        if dev.type == "cuda":
-            torch.cuda.synchronize(dev)
+        sync(dev)
 
         def unpack(y):
             return y[0] if single else y
@@ -189,5 +246,10 @@ class SimulatedAnnealing:
             total,
             b * r * s,
             self.seed,
-            dict(backend=self.backend, device=str(dev), maximize=maximize),
+            dict(order=self.order, backend=backend, device=str(dev), maximize=maximize),
         )
+
+
+def solve(Q, *, maximize=False, offset=0.0, **options):
+    """Solve a single QUBO or a batch on the best available device."""
+    return SimulatedAnnealing(**options).solve(Q, maximize, offset)

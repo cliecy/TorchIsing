@@ -20,7 +20,7 @@ def test_exhaustive():
         )
         torch.testing.assert_close(e + delta, ((y @ q) * y).sum(1))
     for m in [True, False]:
-        sa = SA(steps=70, dtype=torch.double)
+        sa = SA("cpu", steps=70, dtype=torch.double)
         for out in [sa.solve(q.triu() + q.tril(-1).T, m), sa.solve_low_rank(a, w, m)]:
             torch.testing.assert_close(out.best_energy, e.max() if m else e.min())
             torch.testing.assert_close(
@@ -34,7 +34,7 @@ def test_exhaustive():
 def test_model():
     fm = TorchFM(8, 4)
     out = SA(steps=25).solve_fm(fm)
-    torch.testing.assert_close(fm(out.solutions).flatten(), out.energies)
+    torch.testing.assert_close(fm(out.solutions.cpu()).flatten(), out.energies.cpu())
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA")
