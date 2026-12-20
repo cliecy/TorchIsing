@@ -7,7 +7,10 @@ from .public_data import instances
 
 
 def run(methods, split):
-    fresh = split == "fresh"
+    fresh = split in ("fresh", "unseen")
+    from .unseen import panel
+
+    source = panel if split == "unseen" else instances
     external = {"ocean", "jij", "ocean80", "jij80"}
     if set(methods) & external:
         import dimod
@@ -27,7 +30,7 @@ def run(methods, split):
         if path.exists()
         for r in map(json.loads, path.read_text().splitlines())
     }
-    for ordinal, (name, b, edges, check, sha) in enumerate(instances()):
+    for ordinal, (name, b, edges, check, sha) in enumerate(source()):
         if not fresh and (ordinal % 5 == 0) != (split == "dev"):
             continue
         i, j, v = edges

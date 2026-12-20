@@ -6,3 +6,6 @@ See [device measurements](DEVICES.md). Added a shared CPU and Metal loop, extend
 
 ## v0.3
 Removed the 1024-width CUDA fallback cliff through width 8192. Paired results and earlier slower sessions are in V03.md. Fixed a Triton compilation failure by replacing a loop break with an active predicate. Next test public graph families and cold-start time, then optimize host RNG and GPU allocation pressure.
+
+## v0.4
+The initial 20-sweep sparse CPU baseline passed 47 of 140 held-out cases against Ocean and OpenJij. Joint flips and shuffled visits improved the development results. A three-sweep unit test revealed that thermal moves could undo a pair escape, so the last two pair-mode sweeps now quench. The exploratory hybrid solved two previous misses, but fresh seeds and stronger external settings exposed 35 losses across 296 cases. See PUBLIC.md. Retain these cases as regressions. Test future claims on independent inputs, prepared-model timings and target-based protocols.

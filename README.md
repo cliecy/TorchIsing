@@ -5,7 +5,7 @@ Experimental classical simulated annealing for Ising, QUBO and batches of factor
 ## Quick start
 
 ```sh
-python -m pip install "git+https://github.com/cliecy/TorchIsing.git@v0.3.0"
+python -m pip install "git+https://github.com/cliecy/TorchIsing.git@v0.4.0"
 ```
 
 ```python
@@ -22,11 +22,14 @@ For extra dense search use `ti.solve(Q, polish=True)`. Each replica takes up to 
 | QUBO or stack of QUBOs | `ti.solve(Q)` |
 | Ising spins | `ti.solve_ising(J, h)` |
 | FM factors, single or batched | `ti.solve_low_rank(V, w)` |
+| Sparse interactions | `ti.solve_sparse((i, j), weights, linear=b)` |
 | TorchFM model | `ti.solve_fm(model)` |
+
+[Public and independent comparisons](PUBLIC.md) cover 296 instances with per-case outcomes, including losses. [Download the offline explorer](https://github.com/cliecy/TorchIsing/releases/download/v0.4.0/explorer.html).
 
 [CUDA timings and quality trials](V03.md) include all tested sizes, baseline limitations and raw measurements.
 
-Pass device="cpu", "mps", "cuda" or "cuda:1" to pin execution. Auto prefers CUDA, then MPS for FP32, then CPU. On Macs with the native CPU extension, single host matrices up to 512 × 512, 64 replicas and 2048 steps use CPU by default. This heuristic extrapolates from [M4 Pro measurements](DEVICES.md). GPU-resident inputs on Mac stay on MPS. Results live on the selected device. Use .cpu() when passing results to a CPU model.
+For dense and factor inputs, pass device="cpu", "mps", "cuda" or "cuda:1" to pin execution. Auto prefers CUDA, then MPS for FP32, then CPU. On Macs with the native CPU extension, single host matrices up to 512 × 512, 64 replicas and 2048 steps use CPU by default. This heuristic extrapolates from [M4 Pro measurements](DEVICES.md). GPU-resident inputs on Mac stay on MPS. Results live on the selected device. Use .cpu() when passing results to a CPU model.
 
 | Device | Automatic fast path | Requirements |
 |---|---|---|
@@ -35,6 +38,18 @@ Pass device="cpu", "mps", "cuda" or "cuda:1" to pin execution. Auto prefers CUDA
 | NVIDIA CUDA | Triton, FP32 | Compatible Triton, compute capability 8+, dense N or factor rank ≤8192 |
 
 Unsupported fast-path configurations use the PyTorch implementation. Explicit MPS with FP64 is rejected. Pass backend="torch" to force reference execution. Use order="sequential" for cyclic proposals starting at variable zero, especially for several complete dense sweeps. Random proposals remain the default since short sequential runs can miss the tail of a problem.
+
+## Sparse QUBO
+
+```python
+import torchising as ti
+result = ti.solve_sparse(([0, 1], [1, 2]), [-4, 3], linear=[1, 1, -1])
+print(result.best_energy.item())
+```
+
+Supply zero-based endpoint vectors, one weight per undirected edge and a linear coefficient per variable. Each pair contributes once. For symmetric Q use Q[i,j]+Q[j,i] and pass the diagonal as linear. Use NumPy arrays, lists or CPU tensors. The default CPU hybrid needs the C extension, returns byte solutions and uses eight replicas and 160 sweeps. Use `mode="single"` for a single-bit baseline. A true `result.solver_metadata["parity_certificate"]` means that all transformed pair preferences could be satisfied exactly under the integer checks.
+
+For bounded-degree graphs use `device="cuda"` or `device="mps"` to enable a separate FP32 independent-set solver with 80 default sweeps. It supports degree up to 128, uses padded neighbors and stores random draws for all sweeps. The colored solver can be slower on small inputs. See [algorithm details](PUBLIC.md).
 
 ## Install and run
 

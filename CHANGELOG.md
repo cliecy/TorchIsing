@@ -9,3 +9,6 @@ Install NumPy for array interoperability and warning-free clean PyTorch startup.
 
 # 0.3.0
 Fused CUDA through width 8192, asynchronous transfers, one-call model helpers and optional dense steepest descent. See V03.md.
+
+# 0.4.0
+Added solve_sparse with native CPU annealing, pair moves, a signed parity check and tabu refinement. CUDA and MPS have a bounded-degree colored solver. Public comparison and generalization panels cover 296 cases.
