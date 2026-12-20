@@ -82,3 +82,71 @@ def test_outer_autocast(device):
         actual = ti.solve(q, device=device, steps=129)
     torch.testing.assert_close(actual.solutions, expected.solutions)
     torch.testing.assert_close(actual.energies, expected.energies)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA")
+@pytest.mark.parametrize("n", [1025, 2048, 4097, 8192])
+def test_wide(n):
+    g = torch.Generator().manual_seed(84)
+    v = torch.randint(-2, 3, (17, n), generator=g).float()
+    w = torch.randint(-2, 3, (17,), generator=g).float()
+    for low in [True, False]:
+        a = (
+            v
+            if low
+            else torch.randint(-2, 3, (n, n), generator=g, dtype=torch.int8).float()
+        )
+
+        def run(backend):
+            solver = ti.SimulatedAnnealing("cuda", 7, 67, 12, backend)
+            return solver.solve_low_rank(a, w, True) if low else solver.solve(a)
+
+        ref, out = run("torch"), run("auto")
+        assert out.solver_metadata["backend"] == "triton"
+        assert ref.accepted_moves == out.accepted_moves
+        torch.testing.assert_close(ref.solutions, out.solutions)
+        torch.testing.assert_close(ref.energies, out.energies)
+
+
+@pytest.mark.parametrize("device", devices)
+@pytest.mark.parametrize("maximize", [False, True])
+def test_polish(device, maximize):
+    q = torch.randint(
+        -3, 4, (2, 17, 17), generator=torch.Generator().manual_seed(55)
+    ).float()
+    opts = dict(device=device, num_replicas=7, steps=5, maximize=maximize, offset=4)
+    orig = ti.solve(q, **opts)
+    out = ti.solve(q, polish=64, **opts)
+    x = out.solutions.cpu()
+    e = out.energies.cpu()
+    torch.testing.assert_close(e, ((x @ q) * x).sum(-1) + 4)
+    sign = 1 if maximize else -1
+    assert (sign * (e - orig.energies.cpu()) >= 0).all()
+    for i in range(17):
+        y = x.clone()
+        y[:, :, i] = 1 - y[:, :, i]
+        assert (sign * (((y @ q) * y).sum(-1) + 4 - e) <= 0).all()
+
+
+def test_shortcuts():
+    from benchmarks.v0 import TorchFM
+
+    m = TorchFM(5, 2)
+    a = ti.solve_fm(m, steps=5)
+    b = ti.solve_low_rank(
+        m.factor_matrix,
+        m.lin.weight.flatten(),
+        offset=m.lin.bias[0],
+        maximize=True,
+        steps=5,
+    )
+    torch.testing.assert_close(a.energies, b.energies)
+    assert ti.solve_ising([[0]], [1], steps=5).best_energy.item() == -1
+
+
+def test_auto_polish_limit():
+    result = ti.solve(-torch.eye(12), steps=1, num_replicas=1, polish=True)
+    assert result.solver_metadata["polish_limit"] == 12
+    assert result.best_energy.item() == -12
+    with pytest.raises(ValueError):
+        ti.solve_low_rank(torch.ones(3, 1), torch.ones(3), polish=True)

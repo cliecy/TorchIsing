@@ -29,6 +29,7 @@ class SimulatedAnnealing:
         backend="auto",
         dtype=torch.float32,
         order="random",
+        polish=0,
     ):
         if (
             min(num_replicas, steps) < 1
@@ -45,6 +46,9 @@ class SimulatedAnnealing:
         self.device = resolve(device, dtype)
         self.r = num_replicas
         self.steps = steps
+        if type(polish) not in (int, bool) or polish < 0 or polish >= 2**31:
+            raise ValueError("polish must be a nonnegative integer")
+        self.polish = polish
         self.order = order
         self.seed = seed
         self.backend = backend
@@ -126,6 +130,8 @@ class SimulatedAnnealing:
         dev = a.device
         low = w is not None
         if low:
+            if self.polish:
+                raise ValueError("polish currently requires dense QUBO or Ising input")
             w = cast(w)
             if single:
                 w = w[None]
@@ -134,12 +140,16 @@ class SimulatedAnnealing:
         else:
             if n != k:
                 raise ValueError("expected square Q")
-            a = (a + a.mT) * 0.5
+            a = (a + a.mT).mul_(0.5)
             w = a.diagonal(dim1=1, dim2=2).contiguous()
         bias = cast(offset).expand(b)[:, None]
         r, s = self.r, self.steps
+        async_copy = dev.type == "cuda"
         g = torch.Generator(device="cpu").manual_seed(self.seed)
-        x = torch.randint(2, (b, r, n), generator=g, device="cpu").to(dev, self.dtype)
+        rng = dict(generator=g, device="cpu", pin_memory=async_copy)
+        x = torch.randint(2, (b, r, n), **rng, dtype=torch.uint8).to(
+            dev, self.dtype, non_blocking=async_copy
+        )
         z = x @ a
         if self.order == "sequential":
             ids = (
@@ -149,10 +159,12 @@ class SimulatedAnnealing:
                 .clone()
             )
         else:
-            ids = torch.randint(
-                n, (b, r, s), generator=g, device="cpu", dtype=torch.int32
-            ).to(dev)
-        u = torch.rand((b, r, s), generator=g, device="cpu", dtype=self.dtype).to(dev)
+            ids = torch.randint(n, (b, r, s), **rng, dtype=torch.int32).to(
+                dev, non_blocking=async_copy
+            )
+        u = torch.rand((b, r, s), **rng, dtype=self.dtype).to(
+            dev, non_blocking=async_copy
+        )
         temp = torch.logspace(0, -3, s, device=dev, dtype=self.dtype)
         sign = 1 if maximize else -1
         counts = torch.zeros((b, r), device=dev, dtype=torch.int32)
@@ -193,7 +205,7 @@ class SimulatedAnnealing:
                     sign,
                     1 << (k - 1).bit_length(),
                     low,
-                    num_warps=1,
+                    num_warps=1 if k <= 1024 else (4 if k <= 4096 else 8),
                 )
         else:
             rows = torch.arange(b, device=dev)[:, None]
@@ -222,12 +234,21 @@ class SimulatedAnnealing:
                 incumbent = torch.where((score > best)[..., None], x, incumbent)
                 best = torch.maximum(best, score)
             x = incumbent
-        e = (
-            0.5 * ((x @ a).square().sum(-1) - (x * a.square().sum(-1)[:, None]).sum(-1))
-            + (x * w[:, None]).sum(-1)
-            if low
-            else ((x @ a) * x).sum(-1)
-        ) + bias
+        polish_moves = 0
+        limit = n if self.polish is True else int(self.polish)
+        if limit:
+            from .polish import improve
+
+            x, e, polish_moves = improve(x, a, w, sign, limit, backend)
+            e = e + bias
+        else:
+            e = (
+                0.5
+                * ((x @ a).square().sum(-1) - (x * a.square().sum(-1)[:, None]).sum(-1))
+                + (x * w[:, None]).sum(-1)
+                if low
+                else ((x @ a) * x).sum(-1)
+            ) + bias
         e, order = e.sort(descending=maximize)
         x = x.gather(1, order[..., None].expand_as(x))
         total = int(counts.sum())
@@ -246,10 +267,32 @@ class SimulatedAnnealing:
             total,
             b * r * s,
             self.seed,
-            dict(order=self.order, backend=backend, device=str(dev), maximize=maximize),
+            dict(
+                polish_moves=polish_moves,
+                polish_limit=limit,
+                order=self.order,
+                backend=backend,
+                device=str(dev),
+                maximize=maximize,
+            ),
         )
 
 
 def solve(Q, *, maximize=False, offset=0.0, **options):
     """Solve a single QUBO or a batch on the best available device."""
     return SimulatedAnnealing(**options).solve(Q, maximize, offset)
+
+
+def solve_low_rank(V, w, *, maximize=False, offset=0.0, **options):
+    """Solve a single FM or a batch directly from factors and linear terms."""
+    return SimulatedAnnealing(**options).solve_low_rank(V, w, maximize, offset)
+
+
+def solve_fm(model, *, maximize=True, **options):
+    """Maximize a TorchFM-compatible model including its bias."""
+    return SimulatedAnnealing(**options).solve_fm(model, maximize)
+
+
+def solve_ising(J, h, *, maximize=False, offset=0.0, **options):
+    """Solve a spin objective with spins in {-1,+1}."""
+    return SimulatedAnnealing(**options).solve_ising(J, h, maximize, offset)

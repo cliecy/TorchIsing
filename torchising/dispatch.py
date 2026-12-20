@@ -36,7 +36,7 @@ def choose(name, dev, dtype, k, size):
         if (
             dev.type == "cuda"
             and dtype == torch.float32
-            and k <= 1024
+            and k <= 8192
             and find_spec("triton")
             and torch.cuda.get_device_capability(dev)[0] >= 8
         ):

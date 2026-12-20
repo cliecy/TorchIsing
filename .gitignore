@@ -9,3 +9,7 @@ build/
 /devices-*.jsonl
 /ocean.jsonl
 /holdout.jsonl
+
+/baseline021/
+/wide-*.jsonl
+/quality.jsonl

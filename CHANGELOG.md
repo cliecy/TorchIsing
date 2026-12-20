@@ -6,3 +6,6 @@ Automatic device and backend selection, native FP32/FP64 CPU, Metal, dense Trito
 
 # 0.2.1
 Install NumPy for array interoperability and warning-free clean PyTorch startup.
+
+# 0.3.0
+Fused CUDA through width 8192, asynchronous transfers, one-call model helpers and optional dense steepest descent. See V03.md.
