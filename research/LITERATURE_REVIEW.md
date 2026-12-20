@@ -1,0 +1,2 @@
+# Reading notes
+[FMQA](https://qubo-plus.github.io/en/python/FMQA) establishes the surrogate workflow. Rendle's FM identity already avoids forming pair interactions for scoring. [Low rank initialization](https://arxiv.org/abs/2410.12747) concerns surrogate construction. Neither establishes novelty for incremental moves. [Microcanonical SA](https://arxiv.org/abs/2506.16240) motivates measuring random number overhead separately. SB integrates classical dynamics. SQA samples an extended classical model of a quantum system. Neither is quantum hardware.

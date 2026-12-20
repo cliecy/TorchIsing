@@ -1,0 +1,2 @@
+# Initial research report
+The dense baseline updates fields, reduces energy and copies incumbents across n variables per proposal. Test whether caching the FM projection and replaying the best prefix removes all three scans. Control replica count, precision and proposal count. See matrix and reading notes. This screening is incomplete, especially product limits and independent benchmark replication.
