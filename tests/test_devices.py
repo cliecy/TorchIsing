@@ -188,3 +188,25 @@ def test_mps_coop_low_rank_buckets(k):
     torch.testing.assert_close(ref.energies.cpu(), out.energies.cpu())
     for aa, bb in zip(ref.solutions.cpu().reshape(-1, 2, 37), out.solutions.cpu().reshape(-1, 2, 37)):
         assert sorted(aa.tolist()) == sorted(bb.tolist())
+
+
+def test_metal_coop_compiles_once_per_bucket(monkeypatch):
+    from types import SimpleNamespace
+    from torchising import dispatch
+
+    sources = []
+
+    def compile_shader(source):
+        sources.append(source)
+        return SimpleNamespace(anneal=object())
+
+    monkeypatch.setattr(torch.mps, "compile_shader", compile_shader, raising=False)
+    cached = dispatch._metal_coop_bucket
+    cached.cache_clear()
+    try:
+        for start, stop in [(1, 64), (65, 256), (257, 1024), (1025, 4096)]:
+            first = dispatch.metal_coop(start)
+            assert first is dispatch.metal_coop(stop)
+        assert len(sources) == len(set(sources)) == 4
+    finally:
+        cached.cache_clear()

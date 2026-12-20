@@ -90,9 +90,13 @@ kernel void anneal(device float *x, device float *z, device const float *a,
 COOP_LIMIT = 4096
 
 
-@cache
 def metal_coop(k):
     size = next(limit for limit in (64, 256, 1024, 4096) if k <= limit)
+    return _metal_coop_bucket(size)
+
+
+@cache
+def _metal_coop_bucket(size):
     source = Path(__file__).with_name("coop.h").read_text()
     source = source.replace(
         "threadgroup float sh[4096];", f"threadgroup float sh[{size}];"

@@ -15,7 +15,7 @@ Ten seeds per fixed synthetic workload. All devices matched best energies and to
 
 ## Cooperative Metal kernel
 
-Superseded for most dense and low-rank shapes by a threadgroup-per-replica Metal kernel (`torchising/coop.h`). Replica `z` lives in threadgroup memory, the acceptance decision is made by lane zero, and accepted updates are split across the group. Low-rank dot products keep the reference summation order. Measured on the same M4 Pro with PyTorch 2.16.0, explicit `device="mps"`, 64 replicas × 512 proposals, FP32. Each value is the median of 16 solver seeds on one fixed integer problem, then the median of three paired before/after process runs; warm wall time from call to host result, including preprocessing and scoring.
+Superseded for most dense and low-rank shapes by a threadgroup-per-replica Metal kernel (`torchising/coop.h`). Replica `z` lives in threadgroup memory, the acceptance decision is made by lane zero, and accepted updates are split across the group. Low-rank dot products keep the reference summation order. Measured on the same M4 Pro with PyTorch 2.16.0, explicit `device="mps"`, 64 replicas × 512 proposals, FP32. Each value is the median of 16 solver seeds on one fixed integer problem, then the median of three paired before/after process runs; warm wall time through solver return, including preprocessing and scoring.
 
 | FP32 objective | Before ms | After ms | Ratio | Accepted moves / energy |
 |---|---:|---:|---:|---|
@@ -29,7 +29,7 @@ Superseded for most dense and low-rank shapes by a threadgroup-per-replica Metal
 | 32 × FM 128 rank 8 | 7.64 | 6.00 | 1.3× | identical |
 | 8 × dense 256 | 15.04 | 2.65 | 5.7× | identical |
 
-Accepted-move totals and best energies matched the per-thread kernel on every case and run; the earlier table is the historical v0.2 baseline read by `benchmarks.report` from `experiments/`. The call-only table above is reproduced by `benchmarks.mps`; `benchmarks.devices` measures a slightly different protocol that includes answer validation in its timed block. Timings are noisy on a running desktop, so the before/after pairs were run back to back in separate processes. This is a development measurement on one machine and establishes no statistical significance or broader hardware claim. Explicit MPS on tiny host problems can still be slower than the native CPU path, which remains the automatic default for small host matrices.
+The historical script timed solver construction and the solve call, excluding host retrieval of the winner. It printed quality and acceptance statistics only for the last seed. The updated `benchmarks.mps` alternates both kernels, includes host retrieval, and checks all batch winners, scores and accepted-move totals for each seed outside the timed block. Its timings are not directly comparable to the historical table. `benchmarks.devices` validates scores after timing. Timings are noisy on a running desktop, so the before/after pairs were run back to back in separate processes. This is a development measurement on one machine and establishes no statistical significance or broader hardware claim. Explicit MPS on tiny host problems can still be slower than the native CPU path, which remains the automatic default for small host matrices.
 
 ```sh
 python -m benchmarks.mps
