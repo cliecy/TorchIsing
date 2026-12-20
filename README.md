@@ -5,7 +5,7 @@ Experimental classical simulated annealing for Ising, QUBO and batches of factor
 ## Quick start
 
 ```sh
-python -m pip install "git+https://github.com/cliecy/TorchIsing.git@v0.2.0"
+python -m pip install "git+https://github.com/cliecy/TorchIsing.git@v0.2.1"
 ```
 
 ```python
