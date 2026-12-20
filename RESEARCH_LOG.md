@@ -1,0 +1,2 @@
+# Pilot
+Dense v0 scans the variable axis per proposal. Switching to eager factors alone barely changed single-problem latency. Fusion plus replay reduced wall time on the pilot. Launch overhead is a hypothesis pending profiling. GPU test discovery initially scanned the environment cache and failed. Restricting discovery to tests passed all five cases. See PERFORMANCE.md for score regressions and memory tradeoffs.
