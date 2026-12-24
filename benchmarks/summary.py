@@ -1,7 +1,8 @@
-import json, statistics as st
+import json, statistics as st, sys
 from pathlib import Path
 
-data = list(map(json.loads, Path("experiments/runs.jsonl").read_text().splitlines()))
+path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("experiments/v0.1-pilot/runs.jsonl")
+data = list(map(json.loads, path.read_text().splitlines()))
 print(
     "|N|Batch|Backend|Median ms|Mean ms ± SD|95% t interval ms|Median extra MiB|Mean score|Exact hits|"
 )

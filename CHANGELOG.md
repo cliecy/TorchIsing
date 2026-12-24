@@ -1,17 +1,29 @@
-# 0.1.0
-Initial experimental release with classical dense and FM annealing, Triton replay, v0 and pilot data.
+# Changelog
 
-# 0.2.0
-Automatic device and backend selection, native FP32/FP64 CPU, Metal, dense Triton, sequential proposals, one-call solve and Ocean comparison. Default device changed from CPU to auto.
+## Unreleased
 
-# 0.2.1
-Install NumPy for array interoperability and warning-free clean PyTorch startup.
+- Reorganized repository documentation under [`docs/`](docs/) and grouped archived benchmark data under [`experiments/`](experiments/).
+- Cooperative threadgroup-per-replica Metal kernel in [`torchising/coop.h`](torchising/coop.h) for dense and low-rank runs up to width 4096, preserving accepted moves and energies. See [device benchmarks](docs/benchmarks.md#cooperative-metal-kernel).
 
-# 0.3.0
-Fused CUDA through width 8192, asynchronous transfers, one-call model helpers and optional dense steepest descent. See V03.md.
+## 0.4.0
 
-# 0.4.0
-Added solve_sparse with native CPU annealing, pair moves, a signed parity check and tabu refinement. CUDA and MPS have a bounded-degree colored solver. Public comparison and generalization panels cover 296 cases.
+- Added `solve_sparse` with native CPU CSR annealing, adjacent pair moves, a signed parity optimality check, and small-instance tabu refinement.
+- Added bounded-degree GPU (`cuda`/`mps`) independent-set `colored` sparse solver.
+- Published 296-case public and out-of-sample comparisons against Ocean and OpenJij. See [public benchmarks](docs/benchmarks.md#public-and-out-of-sample-sparse-comparisons-v04).
 
-# Unreleased
-Cooperative threadgroup-per-replica Metal kernel in torchising/coop.h for dense and low-rank runs up to width 4096, preserving accepted moves and energies. See DEVICES.md.
+## 0.3.0
+
+- Extended fused CUDA Triton kernels through width 8192 with asynchronous pinned transfers.
+- Added one-call model helpers and optional dense steepest-descent polish (`polish=True`). See [CUDA scaling and polish](docs/benchmarks.md#cuda-scaling-and-dense-polish-v03).
+
+## 0.2.1
+
+- Added NumPy dependency for array interoperability and warning-free clean PyTorch startup.
+
+## 0.2.0
+
+- Automatic device and backend selection, native FP32/FP64 CPU, Metal, dense Triton, sequential proposals, one-call `solve`, and dense Ocean comparison. Default device changed from CPU to `auto`. See [device benchmarks](docs/benchmarks.md#device-latency-cooperative-metal-and-dense-ocean-v02).
+
+## 0.1.0
+
+- Initial experimental release with classical dense and FM annealing, Triton reverse replay, `v0` baseline, and pilot measurements. See [pilot benchmarks](docs/benchmarks.md#low-rank-fm-pilot-measurements-v01).
