@@ -5,7 +5,7 @@ from pathlib import Path
 import json
 import statistics as st
 
-root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("experiments")
+root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("experiments/v0.2-devices")
 for path in [
     *sorted(root.glob("devices*.jsonl")),
     root / "ocean.jsonl",

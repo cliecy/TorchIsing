@@ -5,7 +5,7 @@ import statistics as st
 import sys
 from pathlib import Path
 
-root = Path(sys.argv[1] if len(sys.argv) > 1 else "experiments")
+root = Path(sys.argv[1] if len(sys.argv) > 1 else "experiments/v0.2-devices")
 
 
 def load(name):

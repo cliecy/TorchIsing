@@ -1,14 +1,15 @@
 """Verify the released trial counts and summarize paired warm timings."""
 
 import json
+import sys
 from pathlib import Path
 import numpy as np
 
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("experiments/v0.3-cuda")
+
 
 def load(name):
-    return list(
-        map(json.loads, Path("experiments", name + ".jsonl").read_text().splitlines())
-    )
+    return list(map(json.loads, (ROOT / (name + ".jsonl")).read_text().splitlines()))
 
 
 rng = np.random.default_rng(2026)
