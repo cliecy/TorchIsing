@@ -139,5 +139,29 @@
   "frozen_panel": "Six known families and two new ones (community, float), five sizes, four cases each. Seeded by the SHA-256 of this file.",
   "frozen_rule": "Run once. Keep failures. If results lead to a solver change, this panel becomes development data and a new freeze and panel are required.",
   "restart_policy": "Repeat full calls with new seeds. Comparators keep their model and schedule. TorchIsing has no prepared-model API and rebuilds on each call.",
-  "tuning_note": "Tuning ran at commit 202ea82. Later commits changed no code used by the selected settings."
+  "tuning_note": "Tuning ran at commit 202ea82. Later commits changed no code used by the selected settings.",
+  "python": "3.12.16",
+  "packages": {
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "dimod": "0.12.24",
+    "dwave-samplers": "1.9.0",
+    "openjij": "0.13.0",
+    "jij-cimod": "1.7.5"
+  },
+  "sources": {
+    "benchmarks/budget.py": "7438d0237a4461e4f352a0cd2ceb741c15059f828dd1b596f8def0ffaf1af8e6",
+    "benchmarks/public_data.py": "e6312c701fb23bde6a4647b959733dbb0821523dcafc0410a9c5024abe1da355",
+    "benchmarks/unseen.py": "900c8240f0ae3b6c69a9d3af1ee449611119ec4c09fc4f2e1041966f31d784f9",
+    "torchising/__init__.py": "4925ebfceeeceee1552e162b759894a31245952b2c1667baaa12bb67fc8dee75",
+    "torchising/colored.py": "f776c07b81f6ae983f6a531f90c3b296ef47f25565eea81df2bb5199c44fe2d8",
+    "torchising/coop.h": "a45fc8e55bcdc83b6656aed2f56841648327fa165ca93d386e200583f78120fb",
+    "torchising/dispatch.py": "89114799edc8122dd21866edbc4f675c1b8ecd32fa884d762517ae13089bd8ed",
+    "torchising/fused.py": "628972299dc758cc03c4158d2df2b0adb985a59042ad40df3b9f350f7095d2d4",
+    "torchising/loop.h": "3ddda6aa1d8b20ae72e4dac1e6cceea4c65f4ef6e5308862d272adf32f4e5c0b",
+    "torchising/native.c": "3935dfe4d21e9a9aba3c397756557ae4e953481567507a3af96d60dab117b5b6",
+    "torchising/polish.py": "e45accc5fd0d14c067fa37d2e546daaf4552a1bf51b4f0b4d322876e65f631a3",
+    "torchising/sparse.c": "b4eef6218ddbb6b3b2a4e0bf9a2988fbc310639836f720f9869782658e9a82b3",
+    "torchising/sparse.py": "4ee957bebcc665415e6f0bc7cb397cb07b84e8c62623530ba4cdc1be2f3fa41f"
+  }
 }
