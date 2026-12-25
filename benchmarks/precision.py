@@ -25,7 +25,14 @@ REPLICAS = 16
 
 
 def problem(kind, n, k, values, seed):
-    """Original FP64 inputs (A, w). Dense problems have w=None. All are minimized."""
+    """Original FP64 inputs (A, w). Dense problems have w=None. All are minimized.
+
+    "hot" is the float problem with its objective scaled by 0.01. Many more moves
+    are accepted under the fixed temperatures, which stresses accumulated drift.
+    """
+    if values == "hot":
+        A, w = problem(kind, n, k, "float", seed)
+        return (A * 0.01, None) if w is None else (A * 0.1, w * 0.01)
     g = np.random.default_rng([n, k, values == "float", seed])
     if kind == "dense":
         q = g.normal(size=(n, n)) if values == "float" else g.integers(-3, 4, (n, n))
@@ -312,6 +319,8 @@ if __name__ == "__main__":
         tasks = [(kind, int(n), int(k), values, t, s) for t in a.steps for s in a.seeds]
     else:
         tasks = grid(a.steps, a.seeds)
+        if a.command != "scale" and max(STEPS) in a.steps:
+            tasks += grid([max(STEPS)], a.seeds, ["hot"])
     quiet()
     if a.command == "device":
         rows = (device_row(t, a.device) for t in tasks)
