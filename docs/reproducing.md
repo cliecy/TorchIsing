@@ -6,10 +6,59 @@ All scripts live in [`benchmarks/`](../benchmarks) and read/write from the repos
 
 | Suite | Scripts | Archived data |
 |---|---|---|
+| Equal-time comparison | `budget`, `budget_report`, `unseen`, `public_data` | `experiments/equal-time/` |
+| FP32 precision & scale | `precision`, `precision_report` | `experiments/precision/` |
 | v0.4 public & validation | `public_data`, `public`, `unseen`, `public_gpu`, `large_graph`, `public_report`, `validation`, `explorer` | `experiments/validation/`, `experiments/public/`, `experiments/public-pilot/` |
 | v0.3 CUDA scaling & polish | `profile_cuda`, `transfers`, `wide`, `wide_report`, `quality`, `audit_v03` | `experiments/v0.3-cuda/` |
 | v0.2 devices, Metal & Ocean | `devices`, `mps`, `ocean`, `report`, `check` | `experiments/v0.2-devices/` |
 | v0.1 low-rank FM pilot | `v0`, `run`, `summary` | `experiments/v0.1-pilot/` |
+
+---
+
+## Equal-time comparison
+
+Rebuild every table from the archived records. This decodes each candidate's bits and rescores it against the original objective, checks that successes, timeouts and errors add up to the planned runs, and takes about a minute:
+
+```sh
+python -m pip install -e ".[test]" openjij==0.13.0 jij-cimod==1.7.5 dimod==0.12.24 dwave-samplers==1.9.0
+python -m benchmarks.public_data
+python -m benchmarks.budget manifest       # regenerates the frozen panel, no diff expected
+python -m benchmarks.budget_report frozen experiments/equal-time/frozen-reference.jsonl.gz experiments/equal-time/frozen.jsonl.gz
+python -m benchmarks.budget_report historical experiments/equal-time/historical.jsonl.gz
+git diff --exit-code experiments/equal-time
+```
+
+`experiments/equal-time/protocol.json` holds budgets, seeds, selected settings, package versions and source hashes. Its SHA-256 seeds the frozen panel, so editing the file changes the instances. To run the same comparison on another Linux machine, pass physical core numbers to `--cpus` and leave the machine otherwise idle:
+
+```sh
+export OMP_NUM_THREADS=1
+python -m benchmarks.budget frozen --arms reference --seeds 901 903 --cpus 1 2 3 4 --out frozen-reference.jsonl
+python -m benchmarks.budget frozen --arms default tuned --seeds 201 210 --cpus 1 2 3 4 --out frozen.jsonl
+python -m benchmarks.budget historical --arms default tuned --seeds 201 210 --cpus 1 2 3 4 --out historical.jsonl
+```
+
+Interrupted runs resume from the output file. A new comparison needs its own protocol: run `python -m benchmarks.budget calibrate`, set budgets, tune with `python -m benchmarks.budget dev --arms tune --seeds 1 2 --out dev.jsonl`, select with `python -m benchmarks.budget_report select dev.jsonl`, pin sources with `python -m benchmarks.budget freeze` and commit before generating any evaluation instance. The archived tuning log is `dev.jsonl.gz`, and `calibration.jsonl` holds the call times behind the budgets.
+
+## FP32 precision and objective scale
+
+Audit the archive and print every table, including the command for the worst case:
+
+```sh
+python -m benchmarks.precision_report
+```
+
+Repeat the measurements. `trace` compiles `benchmarks/precision.c` and stops if its FP32 trajectory differs from the shipped kernel in accepted moves or returned bits:
+
+```sh
+python -m benchmarks.precision trace --workers 7 --out trace.jsonl
+python -m benchmarks.precision free --workers 7 --out free.jsonl
+python -m benchmarks.precision scale --steps 20000 --workers 7 --out scale.jsonl
+python -m benchmarks.precision sparse --workers 3 --out sparse.jsonl
+python -m benchmarks.precision device --device mps --out device-mps.jsonl     # Apple
+python -m benchmarks.precision device --device cuda --out device-cuda.jsonl   # NVIDIA
+```
+
+Add `--one KIND N K VALUES --steps S --seeds SEED` to run a single case.
 
 ---
 

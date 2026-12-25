@@ -16,3 +16,10 @@ build/
 /wide-*.jsonl
 /quality.jsonl
 /public-*.jsonl
+/dev.jsonl
+/frozen*.jsonl
+/historical.jsonl
+/trace.jsonl
+/free.jsonl
+/scale.jsonl
+/sparse.jsonl

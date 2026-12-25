@@ -13,6 +13,36 @@ The dense baseline (`v0`) updates fields, reduces energy, and copies incumbents 
 - [Microcanonical SA](https://arxiv.org/abs/2506.16240) (`micro2025`) motivates measuring random-number generation overhead separately.
 - Simulated Bifurcation (`goto2021`) integrates classical oscillator dynamics; Simulated Quantum Annealing (SQA) samples an extended classical model of a quantum system. Neither is quantum hardware.
 
+## Prior work on the two core ideas
+
+Searched on 2026-12-26 through web, arXiv and GitHub code queries. This is a targeted search, not a systematic review. "Not found" is weak evidence. Neither idea is claimed as an invention here.
+
+### Factor cache: a known technique in a new setting
+
+The dense and low-rank kernels keep $z = \sum_i x_i v_i$ and evaluate a flip in $O(K)$.
+
+| Source | What matches | What differs |
+|---|---|---|
+| [libFM](https://jame-zhang.github.io/assets/algo/Factorization-Machines-with-libFM.pdf) (`rendle2012`) | Caches $q_f = \sum_l v_{l,f} x_l$ and evaluates "projection minus self term" | Updates model parameters for fixed data. Here data bits flip for fixed factors |
+| [Memoization for submodular optimization](https://arxiv.org/abs/1902.10176) (`iyer2019`) | Keeps per-feature sums, so adding or removing one element costs $O(\lvert F\rvert)$ | Set-function maximization, no annealing |
+| [glmnet](https://www.jstatsoft.org/article/view/v033i01) (`friedman2010`) | "Naive" and "covariance" updates are the same choice as factor cache versus local-field cache | Continuous coordinate descent |
+| [Low-rank spatial photonic Ising machine](https://arxiv.org/abs/2303.14993) (`yamashita2023`) | Samples a sum of $K$ rank-one Ising terms with cost linear in $K$ | Optical energy evaluation, no digital per-flip cache seen |
+| [fmqa](https://github.com/tsudalab/fmqa) | Same FM objective | Builds the full quadratic model from the factors |
+
+No annealer with this exact $O(K)$ loop was found. The fair digital baseline is a cached local-field annealer, whose proposals cost $O(1)$ and accepted moves $O(N)$. It can win when acceptance is low, and this repository has not measured that crossover.
+
+### Accepted-prefix replay: known
+
+The kernels log accepted flips, remember the best step and undo later moves instead of copying the incumbent.
+
+| Source | What matches | What differs |
+|---|---|---|
+| [Kissat `walk.c`](https://github.com/arminbiere/kissat/blob/master/src/walk.c), [CaDiCaL `walk.cpp`](https://github.com/arminbiere/cadical/blob/master/src/walk.cpp) | Log flips, store only the trail position of the best state, then replay that prefix. CaDiCaL's comment gives the same motivation | SAT local search. Replays forward, caps the log at a quarter of the variables and flushes it |
+| [Partitioning move managers](https://web.eecs.umich.edu/~imarkov/pubs/book/b001.pdf), after [Fiduccia and Mattheyses](https://ics-websites.science.uu.nl/docs/vakken/ea/pdf/FidMath_GBP.pdf) (`fm1982`) | Log moves and undo back to the best solution of a pass | Graph partitioning passes |
+| [Diverse Adaptive Bulk Search](https://arxiv.org/abs/2207.03069) | GPU QUBO search | Copies an explicit best vector, so it is a contrast |
+
+No QUBO or Ising annealer using it was found. The log here grows with the step count. Kissat's bounded, flushed log is an established way to remove that memory cost.
+
 ## Competitor screening matrix
 
 Costs are estimates for representative formulations, not vendor internals ($n$ variables, $m$ edges, $d$ flipped degree, $r$ replicas). Unknown limits require measurement; no external vendor scores are validated here.
@@ -44,9 +74,9 @@ Costs are estimates for representative formulations, not vendor internals ($n$ v
 
 ### Open technical questions
 
-- Search for prior factor-cache and accepted-prefix replay implementations.
-- Compare reverse-replay history memory against tiled checkpoints.
-- Measure FP32 numerical drift on long trajectories against FP64.
+- Compare the factor cache with a cached local-field annealer ($O(1)$ proposals, $O(N)$ accepted moves) across acceptance rates and $K/N$.
+- Compare reverse-replay history memory against tiled checkpoints or a bounded, flushed log.
+- Extend the [FP32 audit](benchmarks.md#fp32-precision-and-objective-scale) beyond 512 variables and 200,000 steps.
 - Characterize crossover points against sparse colored sweeps and Simulated Bifurcation.
 - Verify licenses before importing any third-party code.
 
