@@ -164,3 +164,15 @@ def test_new_families():
         x = g.integers(0, 2, len(b))
         assert check(x) == pytest.approx(b @ x + v @ (x[i] * x[j]))
         assert name.startswith("t-")
+
+
+def test_frozen_panel_follows_protocol(tmp_path, monkeypatch):
+    """Any protocol edit yields new instances, and edge order never hides a copy."""
+    monkeypatch.setattr(B, "ROOT", tmp_path)
+    (tmp_path / "protocol.json").write_text("{}")
+    first = B.frozen_tag()
+    (tmp_path / "protocol.json").write_text('{"a": 1}')
+    assert B.frozen_tag() != first
+    name, b, (i, j, v), check, sha = next(B.panel(first, ("sparse",), 1))
+    turned = (name, b, (j[::-1], i[::-1], v[::-1]), check, sha)
+    assert B.canonical((name, b, (i, j, v), check, sha)) == B.canonical(turned)

@@ -11,7 +11,7 @@ TorchIsing has no prepared-model API and pays for validation and CSR
 construction on every call.
 """
 
-import argparse, gc, json, os, sys, time
+import argparse, gc, hashlib, json, os, sys, time
 from functools import cache
 from multiprocessing import get_context
 from pathlib import Path
@@ -194,6 +194,60 @@ def protocol():
     return json.loads((ROOT / "protocol.json").read_text())
 
 
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sources():
+    """Hash everything that can change a result: solver, harness and generator."""
+    files = [p for p in Path("torchising").iterdir() if p.suffix in (".py", ".c", ".h")]
+    files += [Path("benchmarks") / f"{f}.py" for f in ("budget", "public_data", "unseen")]
+    return {str(p): digest(p.read_bytes()) for p in sorted(files)}
+
+
+def freeze():
+    """Pin sources and package versions. The instances follow from the result."""
+    from importlib.metadata import version
+
+    names = ("torch", "numpy", "dimod", "dwave-samplers", "openjij", "jij-cimod")
+    settings = protocol() | dict(
+        python=sys.version.split()[0],
+        packages={n: version(n) for n in names},
+        sources=sources(),
+    )
+    (ROOT / "protocol.json").write_text(json.dumps(settings, indent=2) + "\n")
+
+
+def frozen_tag():
+    """Seed the evaluation panel from the committed protocol itself.
+
+    No instance can be drawn before the protocol is final, and any later edit
+    yields a different panel.
+    """
+    return "frozen-" + digest((ROOT / "protocol.json").read_bytes())
+
+
+def canonical(case):
+    """Hash coefficients in a fixed edge order, independent of file format."""
+    _, b, (i, j, v), _, _ = case
+    lo, hi = np.minimum(i, j), np.maximum(i, j)
+    order = np.lexsort((hi, lo))
+    parts = b.astype("<f8"), lo[order].astype("<i4"), hi[order].astype("<i4")
+    return digest(b"".join(p.tobytes() for p in (*parts, v[order].astype("<f8"))))
+
+
+def manifest():
+    """Record the frozen panel and prove it shares no instance with older data."""
+    seen = {canonical(c): c[0] for c in (*development(), *historical())}
+    rows = {}
+    for case in frozen(frozen_tag()):
+        h = canonical(case)
+        assert h not in seen, (case[0], seen[h])
+        seen[h] = case[0]
+        rows[case[0]] = dict(n=len(case[1]), edges=len(case[2][0]), sha256=h)
+    return dict(tag=frozen_tag(), cases=rows)
+
+
 def size_class(case, settings):
     work = len(case[1]) + len(case[2][0])
     return next(c for c in settings["classes"] if work <= (c["max_work"] or np.inf))
@@ -201,7 +255,7 @@ def size_class(case, settings):
 
 def cases(name, settings):
     if name == "frozen":
-        return frozen(settings["frozen_tag"])
+        return frozen(frozen_tag())
     return {"dev": development, "historical": historical}[name]()
 
 
@@ -271,6 +325,8 @@ def key(row):
 
 def run(name, arms, seeds, cpus, path, only=None):
     known, settings = load(name)
+    if name == "frozen":
+        assert settings["sources"] == sources(), "sources changed after the freeze"
     order = sorted(known.values(), key=lambda c: -len(c[1]) - len(c[2][0]))
     tasks = [
         (name, c[0], seed, k, arms)
@@ -320,7 +376,7 @@ def calibrate(cpu):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("panel", choices=["calibrate", "dev", "historical", "frozen"])
+    p.add_argument("panel", choices=["calibrate", "dev", "historical", "frozen", "freeze", "manifest"])
     p.add_argument("--arms", nargs="+", default=["default", "tuned"])
     p.add_argument("--seeds", type=int, nargs=2, help="first and last, inclusive")
     p.add_argument("--cpus", type=int, nargs="+", default=[1])
@@ -329,5 +385,10 @@ if __name__ == "__main__":
     a = p.parse_args()
     if a.panel == "calibrate":
         calibrate(a.cpus[0])
-        sys.exit()
-    run(a.panel, a.arms, range(a.seeds[0], a.seeds[1] + 1), a.cpus, a.out, a.only)
+    elif a.panel == "freeze":
+        freeze()
+    elif a.panel == "manifest":
+        path = ROOT / "frozen-manifest.json"
+        path.write_text(json.dumps(manifest(), indent=1) + "\n")
+    else:
+        run(a.panel, a.arms, range(a.seeds[0], a.seeds[1] + 1), a.cpus, a.out, a.only)
