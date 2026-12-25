@@ -42,18 +42,32 @@ When `polish=True` (or a positive integer limit) is passed for dense QUBO or Isi
 2. Pick the maximum gain; stop when no strictly improving flip exists.
 3. Flip the selected bit and add $d_i Q_i$ to $z$ in $O(N)$ time.
 
-On CUDA, [`descend`](../torchising/fused.py) runs this loop inside a single Triton kernel with a parallel maximum reduction; CPU and MPS use vectorized tensor operations. An endpoint is kept only after exact rescoring. Low-rank solvers remain matrix-free and do not support `polish`.
+On CUDA, [`descend`](../torchising/fused.py) runs this loop inside a single Triton kernel with a parallel maximum reduction; CPU and MPS use vectorized tensor operations. An endpoint is kept only if rescoring in the run's own precision shows a strict improvement. `solver_metadata["polish_moves"]` counts every flip performed over all replicas, including flips of endpoints that were then discarded. It measures work, not retained improvements. Low-rank solvers remain matrix-free and do not support `polish`.
 
 ## Sparse QUBO solvers
+
+### Repeated edges
+
+Every mode requires each undirected edge once and raises `ValueError` when `(i, j)` is repeated in either direction. Before the unreleased version following 0.4.0, `mode="single"` skipped this check and summed repeats. Merge them first:
+
+```python
+import numpy as np
+
+pairs, where = np.unique(np.sort(np.c_[i, j], 1), axis=0, return_inverse=True)
+values = np.bincount(where.ravel(), v)
+result = ti.solve_sparse(pairs.T, values, linear=b)
+```
+
+Pair moves count an edge's interaction exactly once, so summing silently would hide a modeling error in some modes and give wrong gains in others.
 
 ### CPU CSR hybrid search (`mode="hybrid"`, default)
 
 Implemented in [`torchising/sparse.c`](../torchising/sparse.c) and wrapped by [`torchising/sparse.py`](../torchising/sparse.py) in FP64:
 
-- **CSR representation and incremental fields**: builds a compact compressed sparse row adjacency list in $O(n + m)$ time and space after input validation (duplicate-edge checks cost $O(m \log m)$ in pair modes). Each replica caches local fields $h_i = b_i + \sum_j v_{ij} x_j$; flipping $i$ changes the objective by $d_i h_i$ and updates only adjacent fields in $O(\deg(i))$. One full sweep takes $O(n + m)$ worst case, and incumbents are saved at sweep boundaries.
+- **CSR representation and incremental fields**: builds a compact compressed sparse row adjacency list in $O(n + m)$ time and space after input validation (duplicate-edge checks cost $O(m \log m)$). Each replica caches local fields $h_i = b_i + \sum_j v_{ij} x_j$; flipping $i$ changes the objective by $d_i h_i$ and updates only adjacent fields in $O(\deg(i))$. One full sweep takes $O(n + m)$ worst case, and incumbents are saved at sweep boundaries.
 - **Sufficient parity optimality certificate**: before annealing, `consistent` checks whether all coefficients are bounded integers and $2 b_i + \sum_j v_{ij} = 0$ at every vertex. Substituting $x = (1 + s) / 2$ reduces the objective to signed spin pairs plus a constant. A BFS traversal attempts to assign spin parities satisfying every bond simultaneously. On success, the assignment provably attains the pairwise upper bound and returns immediately with `solver_metadata["parity_certificate"] = True` and zero SA sweeps.
 - **Shuffled visits and RMS cooling**: each replica generates a Fisher–Yates permutation using inline SplitMix64 (`draw`) and cools linearly relative to interaction RMS $\sqrt{0.5 \sum_p v_p^2 / n}$, quenching to zero temperature on the final two sweeps. For $n \ge 512$, integer negative gains in $[-32, -1]$ reuse a per-sweep bitmask cache for `exp(gain / temp)`.
-- **Adjacent pair moves**: on the three sweeps prior to the final sweep, the solver scans all edges $(a, c)$ and evaluates the joint gain $d_a h_a + d_c h_c + d_a d_c (\text{sign} \cdot v_{ac})$ (counting the shared interaction once, which is why pair modes reject duplicate undirected edges). Profitable joint flips are applied immediately.
+- **Adjacent pair moves**: on the three sweeps prior to the final sweep, the solver scans all edges $(a, c)$ and evaluates the joint gain $d_a h_a + d_c h_c + d_a d_c (\text{sign} \cdot v_{ac})$ (counting the shared interaction once, which requires unique edges). Profitable joint flips are applied immediately.
 - **Small-instance tabu intensification**: for $4 \le n \le 512$, only the best replica runs up to $n$ tabu flips ($O(n^2)$ candidate scans) with tenure $1 + \lfloor\sqrt{n}\rfloor$ and aspiration for moves improving the incumbent.
 
 Available CPU sparse modes:
@@ -72,6 +86,7 @@ Implemented in [`torchising/colored.py`](../torchising/colored.py) for `device="
 - Greedily colors the graph into independent sets so no two vertices in the same color group share an edge.
 - Updates all vertices in a color group simultaneously in vectorized PyTorch ops across all replicas.
 - Supports maximum degree up to 128 using padded neighbor tables of size $O(n \cdot d_{\max})$ and pre-generated uniform noise of size $O(R \cdot T \cdot n)$.
+- Rounds coefficients to FP32 before annealing **and** for the returned energies, on every device including CPU. Integer weights above $2^{24}$ are therefore scored inexactly. Rescore with FP64 coefficients when this matters.
 - Can be slower than CPU CSR on small graphs due to dispatch overhead and padding.
 
 ## Precision, memory, and limitations

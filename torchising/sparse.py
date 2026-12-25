@@ -36,7 +36,16 @@ def solve_sparse(
     mode=None,
     device="cpu",
 ):
-    """Each unique (i,j) contributes values[p] * x[i] * x[j]. Put diagonal terms in linear."""
+    """Minimize or maximize linear @ x + sum(values[p] * x[i[p]] * x[j[p]]) + offset.
+
+    Every undirected edge must appear once, so (i, j) and (j, i) may not both be
+    present. All modes raise ValueError for repeated edges. Sum repeated values
+    first, as shown in docs/algorithms.md. Put diagonal terms in ``linear``.
+
+    ``best_energy`` is proven optimal only when
+    ``solver_metadata["parity_certificate"]`` is True. ``colored`` anneals and
+    scores in FP32. The other modes use FP64.
+    """
     start = perf_counter()
     dev = torch.device(device)
     if mode is None:
@@ -82,10 +91,9 @@ def solve_sparse(
     i, j = endpoint(ii), endpoint(jj)
     if np.any(i == j):
         raise ValueError("put diagonal terms in linear")
-    if mode != "single":
-        keys = np.minimum(i, j).astype(np.int64) * n + np.maximum(i, j)
-        if len(np.unique(keys)) != m:
-            raise ValueError("combine repeated undirected edges before pair updates")
+    keys = np.minimum(i, j).astype(np.int64) * n + np.maximum(i, j)
+    if len(np.unique(keys)) != m:
+        raise ValueError("repeated undirected edges: sum the values of (i,j) and (j,i)")
     if mode == "colored":
         from .colored import colored
 

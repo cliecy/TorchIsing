@@ -43,6 +43,20 @@ sparse = ti.solve_sparse(([0, 1], [1, 2]), [-4, 3], linear=[1, 1, -1])
 print(sparse.best_energy.item())
 ```
 
+### Reading a result
+
+```python
+meta = sparse.solver_metadata
+print(meta["backend"], meta["parity_certificate"])  # sparse False or True
+print(answer.solver_metadata["backend"], answer.solver_metadata["fallback_reason"])
+```
+
+- `best_energy` is the best score among the returned candidates. It is not a bound, and the API reports no optimality gap.
+- `parity_certificate=True` (sparse `hybrid` only) proves the answer optimal. `False` means unproven, not suboptimal.
+- `backend` names the kernel that actually ran. `device="auto"` and `backend="auto"` choose separately, so eager PyTorch (`"torch"`) can run on a GPU. `fallback_reason` says why `auto` chose eager PyTorch and is `None` otherwise. A missing extension, Triton or Metal compiler also raises a `RuntimeWarning` when the fallback happens. Requesting an unavailable backend by name raises `ValueError`.
+- Without the C extension, dense CPU calls fall back to PyTorch. Sparse CPU modes other than `colored` raise `RuntimeError`.
+- FP32 backends and `colored` also score in FP32. For precision-sensitive work, rescore `solutions` with your original FP64 coefficients.
+
 For reusable solver configuration or `bRXNGenerator` `TorchFM` models (`solve_fm` maximizes by default and includes `lin.bias`; use `result.best_solution.cpu().numpy()[None]` for v0 shape):
 
 ```python
@@ -57,7 +71,7 @@ result = solver.solve(torch.tensor([[1.0, -3.0], [0.0, 1.0]]))
 | QUBO or batch of QUBOs | `ti.solve(Q)` / `ti.solve_batch(Q)` | Evaluates $x^\top Q x + \text{offset}$; supports `polish=True` (or integer limit) |
 | Ising spins ($s \in \{-1, +1\}^N$) | `ti.solve_ising(J, h)` | Evaluates $s^\top J s + h^\top s + \text{offset}$; single problem, supports `polish` |
 | Low-rank FM factors | `ti.solve_low_rank(V, w)` | Matrix-free $O(K)$ updates for `[N, K]` or `[B, N, K]`; no `polish` |
-| Sparse undirected graph | `ti.solve_sparse((i, j), v, linear=b)` | Unique undirected edges, zero-based indices; CPU hybrid (default) or GPU colored |
+| Sparse undirected graph | `ti.solve_sparse((i, j), v, linear=b)` | Unique undirected edges in every mode ([merge repeats first](docs/algorithms.md#repeated-edges)), zero-based indices; CPU hybrid (default) or GPU colored |
 | `TorchFM` model | `ti.solve_fm(model)` | Maximizes by default and includes `lin.bias` |
 
 ## Devices and backends

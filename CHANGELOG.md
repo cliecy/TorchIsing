@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Compatibility**: `solve_sparse(mode="single")` now rejects repeated undirected edges like every other mode. It previously summed them. [Merge repeats first](docs/algorithms.md#repeated-edges) to keep old results.
+- `auto` now reports `solver_metadata["fallback_reason"]` and warns when a missing extension, Triton or Metal compiler causes eager PyTorch to run.
+- Documented what `best_energy`, `parity_certificate`, `polish_moves` and `colored` FP32 scores mean, with regression tests.
+- CPU continuous integration with a per-backend count of executed and skipped tests.
 - Reorganized repository documentation under [`docs/`](docs/) and grouped archived benchmark data under [`experiments/`](experiments/).
 - Cooperative threadgroup-per-replica Metal kernel in [`torchising/coop.h`](torchising/coop.h) for dense and low-rank runs up to width 4096, preserving accepted moves and energies. See [device benchmarks](docs/benchmarks.md#cooperative-metal-kernel).
 
