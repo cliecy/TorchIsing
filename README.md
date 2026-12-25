@@ -47,7 +47,7 @@ print(sparse.best_energy.item())
 
 ```python
 meta = sparse.solver_metadata
-print(meta["backend"], meta["parity_certificate"])  # sparse False or True
+print(meta["backend"], meta["parity_certificate"])  # sparse False
 print(answer.solver_metadata["backend"], answer.solver_metadata["fallback_reason"])
 ```
 
