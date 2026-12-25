@@ -4,6 +4,8 @@ All archived benchmark datasets live under [`experiments/`](../experiments). Ste
 
 ## Contents
 
+- [Equal-time comparison](#equal-time-comparison)
+- [FP32 precision and objective scale](#fp32-precision-and-objective-scale)
 - [Public and out-of-sample sparse comparisons (v0.4)](#public-and-out-of-sample-sparse-comparisons-v04)
 - [CUDA scaling and dense polish (v0.3)](#cuda-scaling-and-dense-polish-v03)
 - [Device latency, cooperative Metal, and dense Ocean (v0.2)](#device-latency-cooperative-metal-and-dense-ocean-v02)
@@ -11,7 +13,92 @@ All archived benchmark datasets live under [`experiments/`](../experiments). Ste
 
 ---
 
+## Equal-time comparison
+
+**Given the same wall-clock time, TorchIsing's sparse CPU solver returned equal or better mean scores on most tested cases. The lead shrinks as time grows and as competitors are tuned. On the 35 cases it had previously lost, there is no clear difference from tuned OpenJij at the longest budget.** This applies to the sparse CPU API, one thread, one AMD Ryzen 7 9700X, the listed problem families, and Ocean and OpenJij classical simulated annealing in the versions below. It says nothing about GPUs, other solvers or optimality.
+
+### Protocol
+
+- Each run starts from CPU edge arrays and repeats full calls with new seeds until the budget ends. Time includes model building, sampling, restarts and answer extraction. An answer counts only if its whole call returned in time. Budgets depend on variables plus interactions:
+
+| Class | Size | Short / medium / long |
+|---|---|---|
+| XS | up to 1,000 | 5 / 15 / 50 ms |
+| S | up to 10,000 | 20 / 60 / 200 ms |
+| M | up to 40,000 | 100 / 300 / 1,000 ms |
+| L | larger | 500 / 1,500 / 5,000 ms |
+
+- **Ocean and OpenJij keep their converted model and temperature schedule between restarts**, which leaves their samples unchanged. TorchIsing has no such API and rebuilds on every call. This matters: on bqp2500-1 a cold 8-read OpenJij call took 970 ms, but 88 ms with a prebuilt model, against 85 ms for TorchIsing. On such dense inputs, most of the single-call time advantage over OpenJij is model conversion, not search.
+- *Archived settings* use 8 reads × 160 sweeps for all three. *Tuned settings* give each method 12 candidates and about 1,600 s of search on 66 development cases, then pick one per size class and budget by a pre-registered rule. All three chose the longest candidate (1 × 2,560) at the long budget in classes M and L, so longer runs might improve any of them.
+- The historical panel is the 296 archived cases with new seeds 201–210. Its target is the highest archived mean of the three methods. The frozen panel is 160 cases drawn after commit `f59cce7` fixed code, versions, settings and metrics, seeded by the hash of the protocol file. Its target is the best score from separate reference seeds. 120 cases come from the six earlier families and 40 from two new ones: weighted cuts with communities, and sparse QUBOs with mixed-sign real weights.
+- Seven runs shared the machine on separate physical cores, with method order rotated. In a pilot, sharing cost each method up to about 4% of its calls. Package versions are in [`protocol.json`](../experiments/equal-time/protocol.json).
+
+### Results
+
+Wins, ties and losses compare mean paired scores per case over seeds where both methods answered. "Net" is wins minus losses as a share of paired cases, with a 95% bootstrap interval over cases and no multiplicity correction. Hit rate counts every run, with missing answers as misses. Order is TorchIsing / Ocean / OpenJij.
+
+| Panel, settings | Budget | No answer | Hit rate | vs Ocean W/T/L, net | vs OpenJij W/T/L, net |
+|---|---|---|---|---|---|
+| Historical 296, archived | short | 0.0%/6.7%/21.3% | 94.5%/68.7%/66.2% | 110/167/0, +0.40 [0.34, 0.45] | 91/142/2, +0.38 [0.31, 0.44] |
+| Historical 296, archived | medium | 0.0%/0.0%/1.0% | 99.4%/77.4%/92.3% | 113/183/0, +0.38 [0.33, 0.44] | 94/195/4, +0.31 [0.25, 0.36] |
+| Historical 296, archived | long | 0.0%/0.0%/0.0% | 100.0%/86.0%/99.0% | 95/200/1, +0.32 [0.26, 0.37] | 78/211/7, +0.24 [0.19, 0.29] |
+| Historical 296, tuned | short | 0.0%/1.0%/12.9% | 98.5%/81.8%/68.2% | 132/160/1, +0.45 [0.39, 0.51] | 120/137/2, +0.46 [0.39, 0.52] |
+| Historical 296, tuned | medium | 0.0%/1.0%/0.0% | 99.7%/95.5%/97.5% | 107/185/1, +0.36 [0.31, 0.42] | 91/195/10, +0.27 [0.22, 0.33] |
+| Historical 296, tuned | long | 0.0%/0.0%/0.0% | 100.0%/99.4%/99.6% | 84/210/2, +0.28 [0.23, 0.33] | 59/222/15, +0.15 [0.09, 0.21] |
+| Frozen 160, archived | short | 0.0%/0.0%/11.6% | 87.4%/75.5%/64.9% | 56/103/1, +0.34 [0.27, 0.42] | 57/87/0, +0.40 [0.32, 0.47] |
+| Frozen 160, archived | medium | 0.0%/0.0%/0.0% | 91.9%/82.2%/85.6% | 40/120/0, +0.25 [0.18, 0.32] | 35/125/0, +0.22 [0.16, 0.29] |
+| Frozen 160, archived | long | 0.0%/0.0%/0.0% | 94.1%/87.6%/89.5% | 30/130/0, +0.19 [0.13, 0.25] | 22/137/1, +0.13 [0.08, 0.19] |
+| Frozen 160, tuned | short | 0.0%/0.0%/7.6% | 88.0%/73.0%/66.0% | 65/95/0, +0.41 [0.33, 0.48] | 60/87/1, +0.40 [0.32, 0.48] |
+| Frozen 160, tuned | medium | 0.0%/0.0%/0.0% | 92.9%/83.1%/85.1% | 45/114/1, +0.28 [0.21, 0.35] | 38/121/1, +0.23 [0.16, 0.30] |
+| Frozen 160, tuned | long | 0.0%/0.0%/0.0% | 96.5%/90.8%/91.4% | 32/128/0, +0.20 [0.14, 0.26] | 21/139/0, +0.13 [0.08, 0.19] |
+
+Subgroups at the **long** budget with **tuned** settings, the hardest comparison here:
+
+| Group | Cases | vs Ocean W/T/L, net | vs OpenJij W/T/L, net |
+|---|---:|---|---|
+| Historical: The 35 earlier losses | 35 | 21/13/1, +0.57 [0.37, 0.74] | 11/14/10, +0.03 [-0.23, 0.29] |
+| Historical: outside development | 260 | 67/191/2, +0.25 [0.20, 0.30] | 47/201/12, +0.13 [0.08, 0.19] |
+| Historical: G-set | 71 | 62/8/1, +0.86 [0.76, 0.94] | 47/12/12, +0.49 [0.31, 0.66] |
+| Historical: OR-Library | 105 | 11/94/0, +0.10 [0.05, 0.17] | 4/99/2, +0.02 [-0.03, 0.07] |
+| Frozen: known families | 120 | 16/104/0, +0.13 [0.07, 0.20] | 8/112/0, +0.07 [0.03, 0.12] |
+| Frozen: new families | 40 | 16/24/0, +0.40 [0.25, 0.55] | 13/27/0, +0.33 [0.17, 0.47] |
+| Frozen: community | 20 | 10/10/0, +0.50 [0.30, 0.70] | 8/12/0, +0.40 [0.20, 0.60] |
+| Frozen: float | 20 | 6/14/0, +0.30 [0.10, 0.50] | 5/15/0, +0.25 [0.10, 0.45] |
+
+- **The 35 earlier losses.** With tuned settings TorchIsing beat OpenJij on 24 of 29 paired cases at the short budget. At the long budget it was 11 / 14 / 10, so no advantage is established there.
+- **Losses remain on G-set.** Tuned OpenJij had the higher mean at the long budget on G15, G38, G42, G51–G54, G58, G63, G64, G77 and G81, and also on bqp2500-5, bqp2500-9 and sk-512-0. Ocean was ahead on G52 and cut-512-0. These gaps are below 0.06% of the target, the largest being 11.3 of 26,831 on G63.
+- **Ties dominate small problems.** Every frozen case has at most 576 variables and the methods often reach the same score, so that panel supports transfer to new small and medium instances, not to large graphs. The frozen losses were ea-576-0 (archived settings, long), sparse-512-3 (archived, short), sk-512-1 (tuned, short and medium) and cut-128-3 (tuned, medium).
+- **Time to target.** With tuned settings, the ratio of median hit times was 3.3× against Ocean and 5.5× against OpenJij (median over the historical cases where both medians exist). Targets are archived means, which one call often reaches, so these ratios include the competitors' one-time model building. They are not asymptotic search speedups.
+- Thirty-six of the 296 historical cases were also used for tuning. Excluding them changes no conclusion (row "outside development").
+
+Every case, including misses, late answers and unpaired cases, is in the [historical](../experiments/equal-time/historical-scorecard.csv) and [frozen](../experiments/equal-time/frozen-scorecard.csv) scorecards. No run raised an error. The [records](../experiments/equal-time) hold every improving candidate as bits.
+
+---
+
+## FP32 precision and objective scale
+
+**On the tested dense and low-rank problems, FP32 did not cause a systematic loss of quality.** Scope: 128 and 512 variables, FM rank 8 and 64, 2,000 to 200,000 steps, ten seeds per cell, minimization, on the native CPU kernel. Data: [`experiments/precision/`](../experiments/precision).
+
+An instrumented copy of the kernel follows one FP32 trajectory and recomputes every gain in FP64 from the current state. It reproduced the shipped kernel's accepted moves and returned bits in all 420 runs. "Float" inputs are standard normal, "integer" inputs small integers, and "hot" is the float objective multiplied by 0.01, which accepts about 46 to 149 times more moves over 200,000 steps and stresses accumulated drift.
+
+| Input, 200,000 steps | Single-step error (max) | Accumulated drift (max) | Input rounding (max) | Changed accept decisions |
+|---|---:|---:|---:|---:|
+| Integer | 0 | 0 | 0 | 0 of 12 million |
+| Float | 8.5e-05 | 2.0e-04 | 1.7e-05 | 0 of 12 million |
+| Hot | 1.1e-06 | 9.7e-06 | 2.2e-07 | 12 of 12 million |
+
+- **Trajectories.** With identical starts, proposals and thresholds, 2,877 of 2,880 float replicas and all 2,880 integer replicas ended on the same bits in FP32 and FP64. For hot inputs 833 of 960 did.
+- **Final quality.** The best of 16 replicas was identical in every float and integer run. Over 60 hot runs FP32 was better 3 times and worse twice, and every 95% interval of the mean loss includes zero. The worst single loss was 0.056%. Reproduce it with `python -m benchmarks.precision free --one fm 512 8 hot --steps 200000 --seeds 4`.
+- **Devices.** Metal (M4 Pro) and CUDA (RTX 4090) were checked for final quality only, against the CPU kernel on the same host. All 360 integer runs matched bit for bit. For float and hot inputs together, Metal's returned answer matched in all 240 runs, and CUDA was better in 3, equal in 235 and worse in 2 (worst 0.086%).
+- **Periodic recomputation** of $z$ was planned only if a repeated loss appeared. None did, so its cost was not measured.
+- **Objective scale is a temperature effect.** Multiplying a dense or FM objective by 0.1 or 10 changed mean best-of-16 quality by −0.23% to +0.35% (negative is better), and FP32 and FP64 agreed to about 0.01 percentage points. Scaling up by 10 hurt rank-8 FMs most: 0.18% to 0.35% in three of four cells. Scaling down by 0.1 helped dense 512 by 0.15% to 0.23%. The best factor depends on the problem, so tune it instead of applying one rule.
+- **Sparse solvers** adapt their temperature. `colored` returned the same scores at all three scales, and `hybrid` did except on two integer cases that moved by at most 0.4. Certificates are reported apart: consistent integer graphs were certified at 1× and 10× but never at 0.1×, where weights stop being integers. The search still found the same optimum there.
+
+---
+
 ## Public and out-of-sample sparse comparisons (v0.4)
+
+This fixed-work comparison is kept as the historical baseline. See [equal-time results](#equal-time-comparison) for quality at matched time.
 
 [Offline interactive explorer](https://github.com/cliecy/TorchIsing/releases/download/v0.4.0/explorer.html) · [Per-instance scorecard CSV](../experiments/validation/scorecard.csv) · [Validation archive](../experiments/validation) · [Development archive](../experiments/public)
 

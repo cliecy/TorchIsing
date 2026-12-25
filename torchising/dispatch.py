@@ -20,6 +20,23 @@ def resolve(device, dtype):
     return dev
 
 
+def fallback_reason(dev, dtype, k, size):
+    """Say why ``auto`` uses eager PyTorch, and whether an install step fixes it."""
+    if size >= 2**31:
+        return "tensor too large for the fused kernels", False
+    if dev.type == "cpu":
+        return "the native extension torchising._native is not built", True
+    if dtype != torch.float32:
+        return f"the fused {dev.type} kernel supports float32 only", False
+    if dev.type == "mps":
+        return "this PyTorch build lacks torch.mps.compile_shader", True
+    if k > 8192:
+        return "the fused CUDA kernel supports widths up to 8192", False
+    if not find_spec("triton"):
+        return "Triton is not installed", True
+    return "the fused CUDA kernel needs compute capability 8 or newer", False
+
+
 def choose(name, dev, dtype, k, size):
     if name == "torch":
         return name

@@ -1,4 +1,9 @@
-"""Independent-set updates for bounded-degree graphs."""
+"""Independent-set updates for bounded-degree graphs.
+
+Coefficients, annealing and the returned energies are FP32 on every device.
+Integers above 2**24 and most decimal fractions are rounded before scoring.
+Rescore ``solutions`` with the original FP64 coefficients when that matters.
+"""
 
 from time import perf_counter
 import numpy as np

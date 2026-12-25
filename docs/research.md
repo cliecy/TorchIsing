@@ -13,6 +13,36 @@ The dense baseline (`v0`) updates fields, reduces energy, and copies incumbents 
 - [Microcanonical SA](https://arxiv.org/abs/2506.16240) (`micro2025`) motivates measuring random-number generation overhead separately.
 - Simulated Bifurcation (`goto2021`) integrates classical oscillator dynamics; Simulated Quantum Annealing (SQA) samples an extended classical model of a quantum system. Neither is quantum hardware.
 
+## Prior work on the two core ideas
+
+Searched on 2026-12-26 through web, arXiv and GitHub code queries. This is a targeted search, not a systematic review. "Not found" is weak evidence. Neither idea is claimed as an invention here.
+
+### Factor cache: a known technique in a new setting
+
+The dense and low-rank kernels keep $z = \sum_i x_i v_i$ and evaluate a flip in $O(K)$.
+
+| Source | What matches | What differs |
+|---|---|---|
+| [libFM](https://jame-zhang.github.io/assets/algo/Factorization-Machines-with-libFM.pdf) (`rendle2012`) | Caches $q_f = \sum_l v_{l,f} x_l$ and evaluates "projection minus self term" | Updates model parameters for fixed data. Here data bits flip for fixed factors |
+| [Memoization for submodular optimization](https://arxiv.org/abs/1902.10176) (`iyer2019`) | Keeps per-feature sums, so adding or removing one element costs $O(\lvert F\rvert)$ | Set-function maximization, no annealing |
+| [glmnet](https://www.jstatsoft.org/article/view/v033i01) (`friedman2010`) | "Naive" and "covariance" updates are the same choice as factor cache versus local-field cache | Continuous coordinate descent |
+| [Low-rank spatial photonic Ising machine](https://arxiv.org/abs/2303.14993) (`yamashita2023`) | Samples a sum of $K$ rank-one Ising terms with cost linear in $K$ | Optical energy evaluation, no digital per-flip cache seen |
+| [fmqa](https://github.com/tsudalab/fmqa) | Same FM objective | Builds the full quadratic model from the factors |
+
+No annealer with this exact $O(K)$ loop was found. The fair digital baseline is a cached local-field annealer, whose proposals cost $O(1)$ and accepted moves $O(N)$. It can win when acceptance is low, and this repository has not measured that crossover.
+
+### Accepted-prefix replay: known
+
+The kernels log accepted flips, remember the best step and undo later moves instead of copying the incumbent.
+
+| Source | What matches | What differs |
+|---|---|---|
+| [Kissat `walk.c`](https://github.com/arminbiere/kissat/blob/master/src/walk.c), [CaDiCaL `walk.cpp`](https://github.com/arminbiere/cadical/blob/master/src/walk.cpp) | Log flips, store only the trail position of the best state, then replay that prefix. CaDiCaL's comment gives the same motivation | SAT local search. Replays forward, caps the log at a quarter of the variables and flushes it |
+| [Partitioning move managers](https://web.eecs.umich.edu/~imarkov/pubs/book/b001.pdf), after [Fiduccia and Mattheyses](https://ics-websites.science.uu.nl/docs/vakken/ea/pdf/FidMath_GBP.pdf) (`fm1982`) | Log moves and undo back to the best solution of a pass | Graph partitioning passes |
+| [Diverse Adaptive Bulk Search](https://arxiv.org/abs/2207.03069) | GPU QUBO search | Copies an explicit best vector, so it is a contrast |
+
+No QUBO or Ising annealer using it was found. The log here grows with the step count. Kissat's bounded, flushed log is an established way to remove that memory cost.
+
 ## Competitor screening matrix
 
 Costs are estimates for representative formulations, not vendor internals ($n$ variables, $m$ edges, $d$ flipped degree, $r$ replicas). Unknown limits require measurement; no external vendor scores are validated here.
@@ -39,16 +69,20 @@ Costs are estimates for representative formulations, not vendor internals ($n$ v
 - **v0.2 (Devices)**: Added a shared CPU and Metal loop, extended Triton to dense fields, and compared random with sequential scans. Initial auto-device tests exposed CPU vs accelerator tensor mismatches; tests now transfer scores explicitly and pin the exhaustive oracle to CPU. See [device measurements](benchmarks.md#device-latency-cooperative-metal-and-dense-ocean-v02).
 - **v0.3 (Wide CUDA & polish)**: Removed the 1,024-width CUDA fallback cliff through width 8,192 and added optional steepest-descent polish. Fixed a Triton compilation failure by replacing a loop `break` with an active predicate. See [CUDA scaling and polish](benchmarks.md#cuda-scaling-and-dense-polish-v03).
 - **v0.4 (Sparse & public validation)**: The initial 20-sweep sparse CPU baseline passed 47 of 140 held-out cases against Ocean and OpenJij. Joint flips and shuffled visits improved development results. A three-sweep unit test revealed that thermal moves could undo a pair escape, so the last two pair-mode sweeps now quench. The exploratory hybrid solved two previous misses (G49 via parity, bqp250-7 via tabu), but fresh seeds and stronger external settings exposed 35 losses across 296 cases. Retain these cases as regressions; test future claims on independent inputs, prepared-model timings, and target-based protocols. See [public comparisons](benchmarks.md#public-and-out-of-sample-sparse-comparisons-v04).
+- **Equal time, FP32 and prior work (unreleased)**: Restart loops showed that OpenJij's cold-call time on dense inputs is mostly model conversion, so comparators now keep their models. A panel seeded by the frozen protocol's hash confirmed the lead on new small and medium cases, while tuned OpenJij closed most of the gap at long budgets. A kernel-exact FP64 trace found no systematic FP32 loss, so periodic recomputation was not pursued. Prior-work searches found accepted-prefix replay in SAT solvers and graph partitioning. See [equal-time results](benchmarks.md#equal-time-comparison).
 
 ## Open questions and roadmap
 
 ### Open technical questions
 
-- Search for prior factor-cache and accepted-prefix replay implementations.
-- Compare reverse-replay history memory against tiled checkpoints.
-- Measure FP32 numerical drift on long trajectories against FP64.
+- Compare the factor cache with a cached local-field annealer ($O(1)$ proposals, $O(N)$ accepted moves) across acceptance rates and $K/N$.
+- Compare reverse-replay history memory against tiled checkpoints or a bounded, flushed log.
+- Extend the [FP32 audit](benchmarks.md#fp32-precision-and-objective-scale) beyond 512 variables and 200,000 steps.
 - Characterize crossover points against sparse colored sweeps and Simulated Bifurcation.
 - Verify licenses before importing any third-party code.
+
+- Add a prepared-model API to `solve_sparse`, so restarts skip validation and CSR construction as the comparators do.
+- Find what tuned OpenJij does better on G35, G58, G63 and similar graphs at long budgets, and tune beyond 2,560 sweeps.
 
 ### Research queue
 

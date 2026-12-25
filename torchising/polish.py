@@ -1,4 +1,8 @@
-"""Steepest single-bit descent on dense replica incumbents."""
+"""Steepest single-bit descent on dense replica incumbents.
+
+The returned move count is work done over all replicas. It includes flips of
+replicas whose rescored endpoint was not strictly better and was discarded.
+"""
 
 import torch
 

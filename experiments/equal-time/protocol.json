@@ -1,0 +1,167 @@
+{
+  "machine": "AMD Ryzen 7 9700X, Linux, one pinned physical core per worker, OMP_NUM_THREADS=1",
+  "budget_rule": "short = median over development cases of the slowest method's cold 8x160 call, rounded up to 1, 2 or 5 times a power of ten. medium = 3 short, long = 10 short.",
+  "classes": [
+    {
+      "name": "XS",
+      "max_work": 1000,
+      "budgets_ms": [
+        5,
+        15,
+        50
+      ]
+    },
+    {
+      "name": "S",
+      "max_work": 10000,
+      "budgets_ms": [
+        20,
+        60,
+        200
+      ]
+    },
+    {
+      "name": "M",
+      "max_work": 40000,
+      "budgets_ms": [
+        100,
+        300,
+        1000
+      ]
+    },
+    {
+      "name": "L",
+      "max_work": null,
+      "budgets_ms": [
+        500,
+        1500,
+        5000
+      ]
+    }
+  ],
+  "work": "variables + interactions",
+  "tuning_seeds": [
+    1,
+    2
+  ],
+  "evaluation_seeds": [
+    201,
+    210
+  ],
+  "reference_seeds": [
+    901,
+    903
+  ],
+  "selection_rule": "Per class, budget and method: lowest mean over development runs of (best - score) / max(1, |best|), where best is the top score any tuning run found on that case and a run without a solution counts as 1. Ties go to the earlier candidate.",
+  "tuned": {
+    "XS": {
+      "hybrid": [
+        "8x40",
+        "8x640",
+        "8x160"
+      ],
+      "ocean": [
+        "8x40",
+        "8x160",
+        "8x160"
+      ],
+      "jij": [
+        "1x160-range",
+        "1x1000",
+        "8x160"
+      ]
+    },
+    "S": {
+      "hybrid": [
+        "1x1000",
+        "1x640",
+        "1x640"
+      ],
+      "ocean": [
+        "1x640",
+        "1x2560",
+        "1x2560"
+      ],
+      "jij": [
+        "1x160",
+        "1x640-range",
+        "1x640"
+      ]
+    },
+    "M": {
+      "hybrid": [
+        "1x1000",
+        "1x2560",
+        "1x2560"
+      ],
+      "ocean": [
+        "1x640",
+        "1x2560",
+        "1x2560"
+      ],
+      "jij": [
+        "1x160",
+        "1x2560",
+        "1x2560"
+      ]
+    },
+    "L": {
+      "hybrid": [
+        "1x2560",
+        "1x2560",
+        "1x2560"
+      ],
+      "ocean": [
+        "1x640",
+        "1x2560",
+        "1x2560"
+      ],
+      "jij": [
+        "1x1000",
+        "1x2560",
+        "1x2560"
+      ]
+    }
+  },
+  "tuning_seconds": {
+    "hybrid": 1595.0,
+    "ocean": 1602.6,
+    "jij": 1596.7
+  },
+  "metrics": [
+    "Per budget: share of runs with any solution, and share reaching the target. Timeouts and errors count as misses.",
+    "Per instance: mean paired score difference over seeds where both methods returned a solution, counted as win, tie or loss. Instances without a pair are listed, not imputed.",
+    "Net win rate and hit-rate gap with 95% percentile bootstrap intervals over instances (10000 draws). No multiplicity correction. Raw score gaps are never averaged across instances.",
+    "Time to target from the longest budget, measured when the call returns. Misses are right-censored."
+  ],
+  "historical_targets": "Highest of the three archived mean scores in experiments/validation/scorecard.csv.",
+  "frozen_targets": "Best score of any method's tuned longest-budget run with the reference seeds.",
+  "frozen_panel": "Six known families and two new ones (community, float), five sizes, four cases each. Seeded by the SHA-256 of this file.",
+  "frozen_rule": "Run once. Keep failures. If results lead to a solver change, this panel becomes development data and a new freeze and panel are required.",
+  "restart_policy": "Repeat full calls with new seeds. Comparators keep their model and schedule. TorchIsing has no prepared-model API and rebuilds on each call.",
+  "tuning_note": "Tuning ran at commit 202ea82. Later commits changed no code used by the selected settings.",
+  "python": "3.12.16",
+  "packages": {
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "dimod": "0.12.24",
+    "dwave-samplers": "1.9.0",
+    "openjij": "0.13.0",
+    "jij-cimod": "1.7.5"
+  },
+  "sources": {
+    "benchmarks/budget.py": "7438d0237a4461e4f352a0cd2ceb741c15059f828dd1b596f8def0ffaf1af8e6",
+    "benchmarks/public_data.py": "e6312c701fb23bde6a4647b959733dbb0821523dcafc0410a9c5024abe1da355",
+    "benchmarks/unseen.py": "900c8240f0ae3b6c69a9d3af1ee449611119ec4c09fc4f2e1041966f31d784f9",
+    "torchising/__init__.py": "4925ebfceeeceee1552e162b759894a31245952b2c1667baaa12bb67fc8dee75",
+    "torchising/colored.py": "f776c07b81f6ae983f6a531f90c3b296ef47f25565eea81df2bb5199c44fe2d8",
+    "torchising/coop.h": "a45fc8e55bcdc83b6656aed2f56841648327fa165ca93d386e200583f78120fb",
+    "torchising/dispatch.py": "89114799edc8122dd21866edbc4f675c1b8ecd32fa884d762517ae13089bd8ed",
+    "torchising/fused.py": "628972299dc758cc03c4158d2df2b0adb985a59042ad40df3b9f350f7095d2d4",
+    "torchising/loop.h": "3ddda6aa1d8b20ae72e4dac1e6cceea4c65f4ef6e5308862d272adf32f4e5c0b",
+    "torchising/native.c": "3935dfe4d21e9a9aba3c397756557ae4e953481567507a3af96d60dab117b5b6",
+    "torchising/polish.py": "e45accc5fd0d14c067fa37d2e546daaf4552a1bf51b4f0b4d322876e65f631a3",
+    "torchising/sparse.c": "b4eef6218ddbb6b3b2a4e0bf9a2988fbc310639836f720f9869782658e9a82b3",
+    "torchising/sparse.py": "4ee957bebcc665415e6f0bc7cb397cb07b84e8c62623530ba4cdc1be2f3fa41f"
+  }
+}

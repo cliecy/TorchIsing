@@ -43,6 +43,20 @@ sparse = ti.solve_sparse(([0, 1], [1, 2]), [-4, 3], linear=[1, 1, -1])
 print(sparse.best_energy.item())
 ```
 
+### Reading a result
+
+```python
+meta = sparse.solver_metadata
+print(meta["backend"], meta["parity_certificate"])  # sparse False
+print(answer.solver_metadata["backend"], answer.solver_metadata["fallback_reason"])
+```
+
+- `best_energy` is the best score among the returned candidates. It is not a bound, and the API reports no optimality gap.
+- `parity_certificate=True` (sparse `hybrid` only) proves the answer optimal. `False` means unproven, not suboptimal.
+- `backend` names the kernel that actually ran. `device="auto"` and `backend="auto"` choose separately, so eager PyTorch (`"torch"`) can run on a GPU. `fallback_reason` says why `auto` chose eager PyTorch and is `None` otherwise. A missing extension, Triton or Metal compiler also raises a `RuntimeWarning` when the fallback happens. Requesting an unavailable backend by name raises `ValueError`.
+- Without the C extension, dense CPU calls fall back to PyTorch. Sparse CPU modes other than `colored` raise `RuntimeError`.
+- FP32 backends and `colored` also score in FP32. For precision-sensitive work, rescore `solutions` with your original FP64 coefficients.
+
 For reusable solver configuration or `bRXNGenerator` `TorchFM` models (`solve_fm` maximizes by default and includes `lin.bias`; use `result.best_solution.cpu().numpy()[None]` for v0 shape):
 
 ```python
@@ -57,7 +71,7 @@ result = solver.solve(torch.tensor([[1.0, -3.0], [0.0, 1.0]]))
 | QUBO or batch of QUBOs | `ti.solve(Q)` / `ti.solve_batch(Q)` | Evaluates $x^\top Q x + \text{offset}$; supports `polish=True` (or integer limit) |
 | Ising spins ($s \in \{-1, +1\}^N$) | `ti.solve_ising(J, h)` | Evaluates $s^\top J s + h^\top s + \text{offset}$; single problem, supports `polish` |
 | Low-rank FM factors | `ti.solve_low_rank(V, w)` | Matrix-free $O(K)$ updates for `[N, K]` or `[B, N, K]`; no `polish` |
-| Sparse undirected graph | `ti.solve_sparse((i, j), v, linear=b)` | Unique undirected edges, zero-based indices; CPU hybrid (default) or GPU colored |
+| Sparse undirected graph | `ti.solve_sparse((i, j), v, linear=b)` | Unique undirected edges in every mode ([merge repeats first](docs/algorithms.md#repeated-edges)), zero-based indices; CPU hybrid (default) or GPU colored |
 | `TorchFM` model | `ti.solve_fm(model)` | Maximizes by default and includes `lin.bias` |
 
 ## Devices and backends
@@ -80,9 +94,9 @@ Pass `device="cpu"`, `"mps"`, `"cuda"`, or `"cuda:1"` to pin execution (`device=
 | Document | Contents |
 |---|---|
 | [`docs/algorithms.md`](docs/algorithms.md) | Objectives, low-rank factor caching, reverse replay, dense polish, sparse hybrid & GPU colored solvers, precision and memory tradeoffs |
-| [`docs/benchmarks.md`](docs/benchmarks.md) | 296-instance Ocean/OpenJij comparison (including all 35 losses), CUDA 8192 scaling, dense polish trials, CPU/Metal/CUDA latency, and pilot runs ([offline explorer](https://github.com/cliecy/TorchIsing/releases/download/v0.4.0/explorer.html)) |
+| [`docs/benchmarks.md`](docs/benchmarks.md) | Equal-time Ocean/OpenJij comparison on 456 cases, FP32 audit, the earlier fixed-work comparison (including all 35 losses), CUDA 8192 scaling, dense polish trials, CPU/Metal/CUDA latency, and pilot runs ([offline explorer](https://github.com/cliecy/TorchIsing/releases/download/v0.4.0/explorer.html)) |
 | [`docs/reproducing.md`](docs/reproducing.md) | End-to-end reproduction and archive audit commands for every benchmark suite |
-| [`docs/research.md`](docs/research.md) | Literature notes, competitor screening matrix, chronological research log, open questions, and roadmap ([BibTeX](docs/references.bib)) |
+| [`docs/research.md`](docs/research.md) | Literature notes, prior work on the core ideas, competitor screening matrix, chronological research log, open questions, and roadmap ([BibTeX](docs/references.bib)) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history |
 
 ## Project structure
@@ -99,7 +113,9 @@ TorchIsing/
 │   ├── v0.3-cuda/       # Wide CUDA scaling (up to N=8192) and dense polish runs
 │   ├── public/          # v0.4 development/test public graph suite archives
 │   ├── public-pilot/    # Excluded preliminary public-loader pilot archive
-│   └── validation/      # v0.4 296-case fresh & unseen scorecard and explorer
+│   ├── validation/      # v0.4 296-case fresh & unseen scorecard and explorer
+│   ├── equal-time/      # Protocol, tuning, historical and frozen equal-time runs
+│   └── precision/       # FP32 traces, FP32/FP64 pairs, scaling and device checks
 ├── CHANGELOG.md
 ├── LICENSE
 ├── pyproject.toml
