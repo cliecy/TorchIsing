@@ -2,11 +2,17 @@ import torch
 import pytest
 import torchising as ti
 
-devices = ["cpu"]
-if torch.cuda.is_available():
-    devices.append("cuda")
-if torch.backends.mps.is_available():
-    devices.append("mps")
+# Unavailable accelerators appear as skips, so a report never hides them.
+devices = [
+    "cpu",
+    pytest.param(
+        "cuda", marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA")
+    ),
+    pytest.param(
+        "mps",
+        marks=pytest.mark.skipif(not torch.backends.mps.is_available(), reason="Apple"),
+    ),
+]
 
 
 @pytest.mark.parametrize("device", devices)

@@ -4,6 +4,7 @@ import numpy as np
 import torch
 import pytest
 import torchising as ti
+from test_devices import devices
 
 pytestmark = pytest.mark.skipif(
     not find_spec("torchising._native"), reason="requires C extension"
@@ -95,12 +96,7 @@ def test_sparse_graph():
     assert r.best_energy.item() == 3
 
 
-@pytest.mark.parametrize(
-    "dev",
-    ["cpu"]
-    + (["mps"] if torch.backends.mps.is_available() else [])
-    + (["cuda"] if torch.cuda.is_available() else []),
-)
+@pytest.mark.parametrize("dev", devices)
 @pytest.mark.parametrize("maximize", [False, True])
 def test_colored(dev, maximize):
     n = 15
