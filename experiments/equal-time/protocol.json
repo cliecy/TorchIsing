@@ -2,14 +2,142 @@
   "machine": "AMD Ryzen 7 9700X, Linux, one pinned physical core per worker, OMP_NUM_THREADS=1",
   "budget_rule": "short = median over development cases of the slowest method's cold 8x160 call, rounded up to 1, 2 or 5 times a power of ten. medium = 3 short, long = 10 short.",
   "classes": [
-    {"name": "XS", "max_work": 1000, "budgets_ms": [5, 15, 50]},
-    {"name": "S", "max_work": 10000, "budgets_ms": [20, 60, 200]},
-    {"name": "M", "max_work": 40000, "budgets_ms": [100, 300, 1000]},
-    {"name": "L", "max_work": null, "budgets_ms": [500, 1500, 5000]}
+    {
+      "name": "XS",
+      "max_work": 1000,
+      "budgets_ms": [
+        5,
+        15,
+        50
+      ]
+    },
+    {
+      "name": "S",
+      "max_work": 10000,
+      "budgets_ms": [
+        20,
+        60,
+        200
+      ]
+    },
+    {
+      "name": "M",
+      "max_work": 40000,
+      "budgets_ms": [
+        100,
+        300,
+        1000
+      ]
+    },
+    {
+      "name": "L",
+      "max_work": null,
+      "budgets_ms": [
+        500,
+        1500,
+        5000
+      ]
+    }
   ],
   "work": "variables + interactions",
-  "tuning_seeds": [1, 2],
-  "evaluation_seeds": [201, 210],
-  "reference_seeds": [901, 903],
-  "selection_rule": "Per class, budget and method: lowest mean over development runs of (best - score) / max(1, |best|), where best is the top score any tuning run found on that case and a run without a solution counts as 1. Ties go to the earlier candidate."
+  "tuning_seeds": [
+    1,
+    2
+  ],
+  "evaluation_seeds": [
+    201,
+    210
+  ],
+  "reference_seeds": [
+    901,
+    903
+  ],
+  "selection_rule": "Per class, budget and method: lowest mean over development runs of (best - score) / max(1, |best|), where best is the top score any tuning run found on that case and a run without a solution counts as 1. Ties go to the earlier candidate.",
+  "tuned": {
+    "XS": {
+      "hybrid": [
+        "8x40",
+        "8x640",
+        "8x160"
+      ],
+      "ocean": [
+        "8x40",
+        "8x160",
+        "8x160"
+      ],
+      "jij": [
+        "1x160-range",
+        "1x1000",
+        "8x160"
+      ]
+    },
+    "S": {
+      "hybrid": [
+        "1x1000",
+        "1x640",
+        "1x640"
+      ],
+      "ocean": [
+        "1x640",
+        "1x2560",
+        "1x2560"
+      ],
+      "jij": [
+        "1x160",
+        "1x640-range",
+        "1x640"
+      ]
+    },
+    "M": {
+      "hybrid": [
+        "1x1000",
+        "1x2560",
+        "1x2560"
+      ],
+      "ocean": [
+        "1x640",
+        "1x2560",
+        "1x2560"
+      ],
+      "jij": [
+        "1x160",
+        "1x2560",
+        "1x2560"
+      ]
+    },
+    "L": {
+      "hybrid": [
+        "1x2560",
+        "1x2560",
+        "1x2560"
+      ],
+      "ocean": [
+        "1x640",
+        "1x2560",
+        "1x2560"
+      ],
+      "jij": [
+        "1x1000",
+        "1x2560",
+        "1x2560"
+      ]
+    }
+  },
+  "tuning_seconds": {
+    "hybrid": 1595.0,
+    "ocean": 1602.6,
+    "jij": 1596.7
+  },
+  "metrics": [
+    "Per budget: share of runs with any solution, and share reaching the target. Timeouts and errors count as misses.",
+    "Per instance: mean paired score difference over seeds where both methods returned a solution, counted as win, tie or loss. Instances without a pair are listed, not imputed.",
+    "Net win rate and hit-rate gap with 95% percentile bootstrap intervals over instances (10000 draws). No multiplicity correction. Raw score gaps are never averaged across instances.",
+    "Time to target from the longest budget, measured when the call returns. Misses are right-censored."
+  ],
+  "historical_targets": "Highest of the three archived mean scores in experiments/validation/scorecard.csv.",
+  "frozen_targets": "Best score of any method's tuned longest-budget run with the reference seeds.",
+  "frozen_panel": "Six known families and two new ones (community, float), five sizes, four cases each. Seeded by the SHA-256 of this file.",
+  "frozen_rule": "Run once. Keep failures. If results lead to a solver change, this panel becomes development data and a new freeze and panel are required.",
+  "restart_policy": "Repeat full calls with new seeds. Comparators keep their model and schedule. TorchIsing has no prepared-model API and rebuilds on each call.",
+  "tuning_note": "Tuning ran at commit 202ea82. Later commits changed no code used by the selected settings."
 }
