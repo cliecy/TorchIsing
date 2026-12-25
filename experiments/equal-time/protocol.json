@@ -1,0 +1,15 @@
+{
+  "machine": "AMD Ryzen 7 9700X, Linux, one pinned physical core per worker, OMP_NUM_THREADS=1",
+  "budget_rule": "short = median over development cases of the slowest method's cold 8x160 call, rounded up to 1, 2 or 5 times a power of ten. medium = 3 short, long = 10 short.",
+  "classes": [
+    {"name": "XS", "max_work": 1000, "budgets_ms": [5, 15, 50]},
+    {"name": "S", "max_work": 10000, "budgets_ms": [20, 60, 200]},
+    {"name": "M", "max_work": 40000, "budgets_ms": [100, 300, 1000]},
+    {"name": "L", "max_work": null, "budgets_ms": [500, 1500, 5000]}
+  ],
+  "work": "variables + interactions",
+  "tuning_seeds": [1, 2],
+  "evaluation_seeds": [201, 210],
+  "reference_seeds": [901, 903],
+  "selection_rule": "Per class, budget and method: lowest mean over development runs of (best - score) / max(1, |best|), where best is the top score any tuning run found on that case and a run without a solution counts as 1. Ties go to the earlier candidate."
+}
