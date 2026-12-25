@@ -38,7 +38,12 @@ def audit(rows, known):
         previous = -np.inf
         for ms, score, bits in r.get("found", ()):
             x = np.unpackbits(np.frombuffer(bytes.fromhex(bits), np.uint8))[: len(b)]
-            assert x.size == len(b) and check(x) == score > previous, r["case"]
+            exact = check(x)
+            # Integer objectives must match exactly. Floating sums may differ in
+            # the last bits between platforms, for scores and for their order.
+            slack = 0 if isinstance(exact, int) else 1e-9 * max(1.0, abs(exact))
+            assert x.size == len(b) and abs(exact - score) <= slack, r["case"]
+            assert score > previous - slack, r["case"]
             assert 0 < ms <= r["deadlines"][-1] + 1e-3
             previous = score
 
@@ -50,7 +55,7 @@ def outcome(row, limit):
     scores = [s for ms, s, _ in row["found"] if ms <= limit]
     over = row["overtime"][row["deadlines"].index(limit)]
     status = "ok" if scores else "timeout"
-    return dict(status=status, score=scores[-1] if scores else None, overtime=over)
+    return dict(status=status, score=max(scores, default=None), overtime=over)
 
 
 def reached(score, target):
