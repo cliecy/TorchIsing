@@ -1,0 +1,3329 @@
+{
+ "default": {
+  "time_to_target": {
+   "hybrid": {
+    "hit": 2960,
+    "censored": 0
+   },
+   "ocean": {
+    "hit": 2546,
+    "censored": 414
+   },
+   "jij": {
+    "hit": 2929,
+    "censored": 31
+   }
+  },
+  "short": {
+   "all": {
+    "instances": 296,
+    "runs_per_method": 2960,
+    "hybrid_ok": 2960,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2797,
+    "ocean_ok": 2761,
+    "ocean_timeout": 199,
+    "ocean_error": 0,
+    "ocean_hits": 2033,
+    "jij_ok": 2331,
+    "jij_timeout": 629,
+    "jij_error": 0,
+    "jij_hits": 1960,
+    "ocean_wtl": [
+     110,
+     167,
+     0
+    ],
+    "ocean_unpaired": 19,
+    "ocean_net": 0.3971,
+    "ocean_net_ci": [
+     0.3394,
+     0.4549
+    ],
+    "ocean_hit_gap": 0.2581,
+    "ocean_hit_gap_ci": [
+     0.2182,
+     0.2993
+    ],
+    "jij_wtl": [
+     91,
+     142,
+     2
+    ],
+    "jij_unpaired": 61,
+    "jij_net": 0.3787,
+    "jij_net_ci": [
+     0.3149,
+     0.4426
+    ],
+    "jij_hit_gap": 0.2828,
+    "jij_hit_gap_ci": [
+     0.2426,
+     0.3247
+    ]
+   },
+   "regression": {
+    "instances": 35,
+    "runs_per_method": 350,
+    "hybrid_ok": 350,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 292,
+    "ocean_ok": 263,
+    "ocean_timeout": 87,
+    "ocean_error": 0,
+    "ocean_hits": 116,
+    "jij_ok": 190,
+    "jij_timeout": 160,
+    "jij_error": 0,
+    "jij_hits": 142,
+    "ocean_wtl": [
+     20,
+     7,
+     0
+    ],
+    "ocean_unpaired": 8,
+    "ocean_net": 0.7407,
+    "ocean_net_ci": [
+     0.5556,
+     0.8889
+    ],
+    "ocean_hit_gap": 0.5029,
+    "ocean_hit_gap_ci": [
+     0.3829,
+     0.62
+    ],
+    "jij_wtl": [
+     12,
+     6,
+     1
+    ],
+    "jij_unpaired": 16,
+    "jij_net": 0.5789,
+    "jij_net_ci": [
+     0.3158,
+     0.8421
+    ],
+    "jij_hit_gap": 0.4286,
+    "jij_hit_gap_ci": [
+     0.3143,
+     0.5457
+    ]
+   },
+   "outside development": {
+    "instances": 260,
+    "runs_per_method": 2600,
+    "hybrid_ok": 2600,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2468,
+    "ocean_ok": 2432,
+    "ocean_timeout": 168,
+    "ocean_error": 0,
+    "ocean_hits": 1832,
+    "jij_ok": 2052,
+    "jij_timeout": 548,
+    "jij_error": 0,
+    "jij_hits": 1742,
+    "ocean_wtl": [
+     93,
+     151,
+     0
+    ],
+    "ocean_unpaired": 16,
+    "ocean_net": 0.3811,
+    "ocean_net_ci": [
+     0.3197,
+     0.4426
+    ],
+    "ocean_hit_gap": 0.2446,
+    "ocean_hit_gap_ci": [
+     0.2031,
+     0.2873
+    ],
+    "jij_wtl": [
+     77,
+     128,
+     2
+    ],
+    "jij_unpaired": 53,
+    "jij_net": 0.3623,
+    "jij_net_ci": [
+     0.2947,
+     0.43
+    ],
+    "jij_hit_gap": 0.2792,
+    "jij_hit_gap_ci": [
+     0.235,
+     0.3258
+    ]
+   },
+   "G-set": {
+    "instances": 71,
+    "runs_per_method": 710,
+    "hybrid_ok": 710,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 585,
+    "ocean_ok": 513,
+    "ocean_timeout": 197,
+    "ocean_error": 0,
+    "ocean_hits": 71,
+    "jij_ok": 397,
+    "jij_timeout": 313,
+    "jij_error": 0,
+    "jij_hits": 202,
+    "ocean_wtl": [
+     52,
+     0,
+     0
+    ],
+    "ocean_unpaired": 19,
+    "ocean_net": 1.0,
+    "ocean_net_ci": [
+     1.0,
+     1.0
+    ],
+    "ocean_hit_gap": 0.7239,
+    "ocean_hit_gap_ci": [
+     0.6676,
+     0.7761
+    ],
+    "jij_wtl": [
+     39,
+     0,
+     1
+    ],
+    "jij_unpaired": 31,
+    "jij_net": 0.95,
+    "jij_net_ci": [
+     0.85,
+     1.0
+    ],
+    "jij_hit_gap": 0.5394,
+    "jij_hit_gap_ci": [
+     0.4789,
+     0.6014
+    ]
+   },
+   "OR-Library": {
+    "instances": 105,
+    "runs_per_method": 1050,
+    "hybrid_ok": 1050,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 1031,
+    "ocean_ok": 1048,
+    "ocean_timeout": 2,
+    "ocean_error": 0,
+    "ocean_hits": 940,
+    "jij_ok": 908,
+    "jij_timeout": 142,
+    "jij_error": 0,
+    "jij_hits": 864,
+    "ocean_wtl": [
+     27,
+     78,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.2571,
+    "ocean_net_ci": [
+     0.1714,
+     0.3429
+    ],
+    "ocean_hit_gap": 0.0867,
+    "ocean_hit_gap_ci": [
+     0.0457,
+     0.1333
+    ],
+    "jij_wtl": [
+     24,
+     66,
+     1
+    ],
+    "jij_unpaired": 14,
+    "jij_net": 0.2527,
+    "jij_net_ci": [
+     0.1648,
+     0.3407
+    ],
+    "jij_hit_gap": 0.159,
+    "jij_hit_gap_ci": [
+     0.1019,
+     0.2229
+    ]
+   },
+   "dense": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 160,
+    "jij_timeout": 40,
+    "jij_error": 0,
+    "jij_hits": 160,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     16,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.2,
+    "jij_hit_gap_ci": [
+     0.05,
+     0.4
+    ]
+   },
+   "sparse": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 195,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 193,
+    "ocean_wtl": [
+     2,
+     18,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.1,
+    "ocean_net_ci": [
+     0.0,
+     0.25
+    ],
+    "ocean_hit_gap": 0.025,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.07
+    ],
+    "jij_wtl": [
+     2,
+     18,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1,
+    "jij_net_ci": [
+     0.0,
+     0.25
+    ],
+    "jij_hit_gap": 0.035,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.1
+    ]
+   },
+   "sk": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 160,
+    "jij_ok": 147,
+    "jij_timeout": 53,
+    "jij_error": 0,
+    "jij_hits": 121,
+    "ocean_wtl": [
+     8,
+     12,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.4,
+    "ocean_net_ci": [
+     0.2,
+     0.6
+    ],
+    "ocean_hit_gap": 0.2,
+    "ocean_hit_gap_ci": [
+     0.085,
+     0.33
+    ],
+    "jij_wtl": [
+     8,
+     8,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.5,
+    "jij_net_ci": [
+     0.25,
+     0.75
+    ],
+    "jij_hit_gap": 0.395,
+    "jij_hit_gap_ci": [
+     0.21,
+     0.595
+    ]
+   },
+   "ea": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 193,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 152,
+    "jij_ok": 160,
+    "jij_timeout": 40,
+    "jij_error": 0,
+    "jij_hits": 131,
+    "ocean_wtl": [
+     9,
+     11,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.45,
+    "ocean_net_ci": [
+     0.25,
+     0.65
+    ],
+    "ocean_hit_gap": 0.205,
+    "ocean_hit_gap_ci": [
+     0.105,
+     0.315
+    ],
+    "jij_wtl": [
+     6,
+     10,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.375,
+    "jij_net_ci": [
+     0.125,
+     0.625
+    ],
+    "jij_hit_gap": 0.31,
+    "jij_hit_gap_ci": [
+     0.155,
+     0.48
+    ]
+   },
+   "fm": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 160,
+    "jij_timeout": 40,
+    "jij_error": 0,
+    "jij_hits": 160,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     16,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.2,
+    "jij_hit_gap_ci": [
+     0.05,
+     0.4
+    ]
+   },
+   "cut": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 188,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 115,
+    "jij_ok": 199,
+    "jij_timeout": 1,
+    "jij_error": 0,
+    "jij_hits": 129,
+    "ocean_wtl": [
+     12,
+     8,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.6,
+    "ocean_net_ci": [
+     0.4,
+     0.8
+    ],
+    "ocean_hit_gap": 0.365,
+    "ocean_hit_gap_ci": [
+     0.21,
+     0.5201
+    ],
+    "jij_wtl": [
+     12,
+     8,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.6,
+    "jij_net_ci": [
+     0.4,
+     0.8
+    ],
+    "jij_hit_gap": 0.295,
+    "jij_hit_gap_ci": [
+     0.155,
+     0.445
+    ]
+   },
+   "median overtime ms": {
+    "hybrid": 1.109,
+    "ocean": 2.514,
+    "jij": 2.983
+   }
+  },
+  "medium": {
+   "all": {
+    "instances": 296,
+    "runs_per_method": 2960,
+    "hybrid_ok": 2960,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2943,
+    "ocean_ok": 2960,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 2290,
+    "jij_ok": 2930,
+    "jij_timeout": 30,
+    "jij_error": 0,
+    "jij_hits": 2731,
+    "ocean_wtl": [
+     113,
+     183,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.3818,
+    "ocean_net_ci": [
+     0.3277,
+     0.4392
+    ],
+    "ocean_hit_gap": 0.2206,
+    "ocean_hit_gap_ci": [
+     0.1814,
+     0.2615
+    ],
+    "jij_wtl": [
+     94,
+     195,
+     4
+    ],
+    "jij_unpaired": 3,
+    "jij_net": 0.3072,
+    "jij_net_ci": [
+     0.2526,
+     0.3618
+    ],
+    "jij_hit_gap": 0.0716,
+    "jij_hit_gap_ci": [
+     0.0514,
+     0.0939
+    ]
+   },
+   "regression": {
+    "instances": 35,
+    "runs_per_method": 350,
+    "hybrid_ok": 350,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 344,
+    "ocean_ok": 350,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 151,
+    "jij_ok": 350,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 305,
+    "ocean_wtl": [
+     24,
+     11,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.6857,
+    "ocean_net_ci": [
+     0.5143,
+     0.8286
+    ],
+    "ocean_hit_gap": 0.5514,
+    "ocean_hit_gap_ci": [
+     0.4086,
+     0.6914
+    ],
+    "jij_wtl": [
+     18,
+     13,
+     4
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.4,
+    "jij_net_ci": [
+     0.1714,
+     0.6286
+    ],
+    "jij_hit_gap": 0.1114,
+    "jij_hit_gap_ci": [
+     0.0486,
+     0.1857
+    ]
+   },
+   "outside development": {
+    "instances": 260,
+    "runs_per_method": 2600,
+    "hybrid_ok": 2600,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2584,
+    "ocean_ok": 2600,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 2055,
+    "jij_ok": 2570,
+    "jij_timeout": 30,
+    "jij_error": 0,
+    "jij_hits": 2404,
+    "ocean_wtl": [
+     93,
+     167,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.3577,
+    "ocean_net_ci": [
+     0.3,
+     0.4192
+    ],
+    "ocean_hit_gap": 0.2035,
+    "ocean_hit_gap_ci": [
+     0.1635,
+     0.245
+    ],
+    "jij_wtl": [
+     77,
+     177,
+     3
+    ],
+    "jij_unpaired": 3,
+    "jij_net": 0.2879,
+    "jij_net_ci": [
+     0.2296,
+     0.3463
+    ],
+    "jij_hit_gap": 0.0692,
+    "jij_hit_gap_ci": [
+     0.0477,
+     0.0927
+    ]
+   },
+   "G-set": {
+    "instances": 71,
+    "runs_per_method": 710,
+    "hybrid_ok": 710,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 696,
+    "ocean_ok": 710,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 181,
+    "jij_ok": 680,
+    "jij_timeout": 30,
+    "jij_error": 0,
+    "jij_hits": 548,
+    "ocean_wtl": [
+     70,
+     1,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.9859,
+    "ocean_net_ci": [
+     0.9577,
+     1.0
+    ],
+    "ocean_hit_gap": 0.7254,
+    "ocean_hit_gap_ci": [
+     0.6577,
+     0.7915
+    ],
+    "jij_wtl": [
+     62,
+     2,
+     4
+    ],
+    "jij_unpaired": 3,
+    "jij_net": 0.8529,
+    "jij_net_ci": [
+     0.7206,
+     0.9559
+    ],
+    "jij_hit_gap": 0.2085,
+    "jij_hit_gap_ci": [
+     0.1437,
+     0.2789
+    ]
+   },
+   "OR-Library": {
+    "instances": 105,
+    "runs_per_method": 1050,
+    "hybrid_ok": 1050,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 1049,
+    "ocean_ok": 1050,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 981,
+    "jij_ok": 1050,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 1013,
+    "ocean_wtl": [
+     20,
+     85,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.1905,
+    "ocean_net_ci": [
+     0.1143,
+     0.2667
+    ],
+    "ocean_hit_gap": 0.0648,
+    "ocean_hit_gap_ci": [
+     0.0295,
+     0.1057
+    ],
+    "jij_wtl": [
+     16,
+     89,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1524,
+    "jij_net_ci": [
+     0.0857,
+     0.219
+    ],
+    "jij_hit_gap": 0.0343,
+    "jij_hit_gap_ci": [
+     0.0133,
+     0.06
+    ]
+   },
+   "dense": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sparse": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     1,
+     19,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.05,
+    "jij_net_ci": [
+     0.0,
+     0.15
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sk": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 190,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     6,
+     14,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.3,
+    "ocean_net_ci": [
+     0.1,
+     0.5
+    ],
+    "ocean_hit_gap": 0.05,
+    "ocean_hit_gap_ci": [
+     0.015,
+     0.09
+    ],
+    "jij_wtl": [
+     2,
+     18,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1,
+    "jij_net_ci": [
+     0.0,
+     0.25
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "ea": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 183,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 195,
+    "ocean_wtl": [
+     5,
+     15,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.25,
+    "ocean_net_ci": [
+     0.1,
+     0.45
+    ],
+    "ocean_hit_gap": 0.085,
+    "ocean_hit_gap_ci": [
+     0.015,
+     0.17
+    ],
+    "jij_wtl": [
+     4,
+     16,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2,
+    "jij_net_ci": [
+     0.05,
+     0.4
+    ],
+    "jij_hit_gap": 0.025,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.06
+    ]
+   },
+   "fm": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "cut": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 198,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 155,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 175,
+    "ocean_wtl": [
+     11,
+     9,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.55,
+    "ocean_net_ci": [
+     0.35,
+     0.75
+    ],
+    "ocean_hit_gap": 0.215,
+    "ocean_hit_gap_ci": [
+     0.105,
+     0.335
+    ],
+    "jij_wtl": [
+     9,
+     11,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.45,
+    "jij_net_ci": [
+     0.25,
+     0.65
+    ],
+    "jij_hit_gap": 0.115,
+    "jij_hit_gap_ci": [
+     0.04,
+     0.21
+    ]
+   },
+   "median overtime ms": {
+    "hybrid": 1.185,
+    "ocean": 1.967,
+    "jij": 1.877
+   }
+  },
+  "long": {
+   "all": {
+    "instances": 296,
+    "runs_per_method": 2960,
+    "hybrid_ok": 2960,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2960,
+    "ocean_ok": 2960,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 2546,
+    "jij_ok": 2960,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 2929,
+    "ocean_wtl": [
+     95,
+     200,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.3176,
+    "ocean_net_ci": [
+     0.2635,
+     0.3716
+    ],
+    "ocean_hit_gap": 0.1399,
+    "ocean_hit_gap_ci": [
+     0.1064,
+     0.1753
+    ],
+    "jij_wtl": [
+     78,
+     211,
+     7
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2399,
+    "jij_net_ci": [
+     0.1858,
+     0.2939
+    ],
+    "jij_hit_gap": 0.0105,
+    "jij_hit_gap_ci": [
+     0.0034,
+     0.0203
+    ]
+   },
+   "regression": {
+    "instances": 35,
+    "runs_per_method": 350,
+    "hybrid_ok": 350,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 350,
+    "ocean_ok": 350,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 199,
+    "jij_ok": 350,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 347,
+    "ocean_wtl": [
+     23,
+     12,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.6571,
+    "ocean_net_ci": [
+     0.4857,
+     0.8
+    ],
+    "ocean_hit_gap": 0.4314,
+    "ocean_hit_gap_ci": [
+     0.3,
+     0.5657
+    ],
+    "jij_wtl": [
+     17,
+     14,
+     4
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.3714,
+    "jij_net_ci": [
+     0.1429,
+     0.6
+    ],
+    "jij_hit_gap": 0.0086,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.02
+    ]
+   },
+   "outside development": {
+    "instances": 260,
+    "runs_per_method": 2600,
+    "hybrid_ok": 2600,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2600,
+    "ocean_ok": 2600,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 2275,
+    "jij_ok": 2600,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 2573,
+    "ocean_wtl": [
+     77,
+     182,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.2923,
+    "ocean_net_ci": [
+     0.2385,
+     0.35
+    ],
+    "ocean_hit_gap": 0.125,
+    "ocean_hit_gap_ci": [
+     0.0923,
+     0.16
+    ],
+    "jij_wtl": [
+     64,
+     191,
+     5
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2269,
+    "jij_net_ci": [
+     0.1731,
+     0.2846
+    ],
+    "jij_hit_gap": 0.0104,
+    "jij_hit_gap_ci": [
+     0.0023,
+     0.0212
+    ]
+   },
+   "G-set": {
+    "instances": 71,
+    "runs_per_method": 710,
+    "hybrid_ok": 710,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 710,
+    "ocean_ok": 710,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 331,
+    "jij_ok": 710,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 680,
+    "ocean_wtl": [
+     69,
+     2,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.9718,
+    "ocean_net_ci": [
+     0.9296,
+     1.0
+    ],
+    "ocean_hit_gap": 0.5338,
+    "ocean_hit_gap_ci": [
+     0.4451,
+     0.6225
+    ],
+    "jij_wtl": [
+     57,
+     8,
+     6
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.7183,
+    "jij_net_ci": [
+     0.5634,
+     0.8451
+    ],
+    "jij_hit_gap": 0.0423,
+    "jij_hit_gap_ci": [
+     0.0127,
+     0.0817
+    ]
+   },
+   "OR-Library": {
+    "instances": 105,
+    "runs_per_method": 1050,
+    "hybrid_ok": 1050,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 1050,
+    "ocean_ok": 1050,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 1026,
+    "jij_ok": 1050,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 1050,
+    "ocean_wtl": [
+     11,
+     93,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0952,
+    "ocean_net_ci": [
+     0.0381,
+     0.1619
+    ],
+    "ocean_hit_gap": 0.0229,
+    "ocean_hit_gap_ci": [
+     0.0048,
+     0.0467
+    ],
+    "jij_wtl": [
+     10,
+     94,
+     1
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0857,
+    "jij_net_ci": [
+     0.0286,
+     0.1429
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "dense": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sparse": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sk": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 199,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     3,
+     17,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.15,
+    "ocean_net_ci": [
+     0.0,
+     0.3
+    ],
+    "ocean_hit_gap": 0.005,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.015
+    ],
+    "jij_wtl": [
+     1,
+     19,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.05,
+    "jij_net_ci": [
+     0.0,
+     0.15
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "ea": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     4,
+     16,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.2,
+    "ocean_net_ci": [
+     0.05,
+     0.4
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     4,
+     16,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2,
+    "jij_net_ci": [
+     0.05,
+     0.4
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "fm": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "cut": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 190,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 199,
+    "ocean_wtl": [
+     8,
+     12,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.4,
+    "ocean_net_ci": [
+     0.2,
+     0.6
+    ],
+    "ocean_hit_gap": 0.05,
+    "ocean_hit_gap_ci": [
+     0.01,
+     0.11
+    ],
+    "jij_wtl": [
+     6,
+     14,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.3,
+    "jij_net_ci": [
+     0.1,
+     0.5
+    ],
+    "jij_hit_gap": 0.005,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.015
+    ]
+   },
+   "median overtime ms": {
+    "hybrid": 1.168,
+    "ocean": 1.971,
+    "jij": 1.929
+   }
+  }
+ },
+ "tuned": {
+  "time_to_target": {
+   "hybrid": {
+    "hit": 2959,
+    "censored": 1
+   },
+   "ocean": {
+    "hit": 2941,
+    "censored": 19
+   },
+   "jij": {
+    "hit": 2947,
+    "censored": 13
+   }
+  },
+  "short": {
+   "all": {
+    "instances": 296,
+    "runs_per_method": 2960,
+    "hybrid_ok": 2960,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2917,
+    "ocean_ok": 2930,
+    "ocean_timeout": 30,
+    "ocean_error": 0,
+    "ocean_hits": 2422,
+    "jij_ok": 2579,
+    "jij_timeout": 381,
+    "jij_error": 0,
+    "jij_hits": 2020,
+    "ocean_wtl": [
+     132,
+     160,
+     1
+    ],
+    "ocean_unpaired": 3,
+    "ocean_net": 0.4471,
+    "ocean_net_ci": [
+     0.3891,
+     0.5051
+    ],
+    "ocean_hit_gap": 0.1672,
+    "ocean_hit_gap_ci": [
+     0.1385,
+     0.1976
+    ],
+    "jij_wtl": [
+     120,
+     137,
+     2
+    ],
+    "jij_unpaired": 37,
+    "jij_net": 0.4556,
+    "jij_net_ci": [
+     0.3938,
+     0.5174
+    ],
+    "jij_hit_gap": 0.303,
+    "jij_hit_gap_ci": [
+     0.2595,
+     0.3473
+    ]
+   },
+   "regression": {
+    "instances": 35,
+    "runs_per_method": 350,
+    "hybrid_ok": 350,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 344,
+    "ocean_ok": 350,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 223,
+    "jij_ok": 281,
+    "jij_timeout": 69,
+    "jij_error": 0,
+    "jij_hits": 165,
+    "ocean_wtl": [
+     29,
+     6,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.8286,
+    "ocean_net_ci": [
+     0.6857,
+     0.9429
+    ],
+    "ocean_hit_gap": 0.3457,
+    "ocean_hit_gap_ci": [
+     0.2485,
+     0.4514
+    ],
+    "jij_wtl": [
+     24,
+     5,
+     0
+    ],
+    "jij_unpaired": 6,
+    "jij_net": 0.8276,
+    "jij_net_ci": [
+     0.6897,
+     0.9655
+    ],
+    "jij_hit_gap": 0.5114,
+    "jij_hit_gap_ci": [
+     0.3829,
+     0.6429
+    ]
+   },
+   "outside development": {
+    "instances": 260,
+    "runs_per_method": 2600,
+    "hybrid_ok": 2600,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2564,
+    "ocean_ok": 2570,
+    "ocean_timeout": 30,
+    "ocean_error": 0,
+    "ocean_hits": 2146,
+    "jij_ok": 2249,
+    "jij_timeout": 351,
+    "jij_error": 0,
+    "jij_hits": 1779,
+    "ocean_wtl": [
+     112,
+     145,
+     0
+    ],
+    "ocean_unpaired": 3,
+    "ocean_net": 0.4358,
+    "ocean_net_ci": [
+     0.3735,
+     0.4981
+    ],
+    "ocean_hit_gap": 0.1608,
+    "ocean_hit_gap_ci": [
+     0.1308,
+     0.1927
+    ],
+    "jij_wtl": [
+     103,
+     121,
+     2
+    ],
+    "jij_unpaired": 34,
+    "jij_net": 0.4469,
+    "jij_net_ci": [
+     0.3805,
+     0.5177
+    ],
+    "jij_hit_gap": 0.3019,
+    "jij_hit_gap_ci": [
+     0.255,
+     0.3496
+    ]
+   },
+   "G-set": {
+    "instances": 71,
+    "runs_per_method": 710,
+    "hybrid_ok": 710,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 688,
+    "ocean_ok": 680,
+    "ocean_timeout": 30,
+    "ocean_error": 0,
+    "ocean_hits": 420,
+    "jij_ok": 570,
+    "jij_timeout": 140,
+    "jij_error": 0,
+    "jij_hits": 238,
+    "ocean_wtl": [
+     68,
+     0,
+     0
+    ],
+    "ocean_unpaired": 3,
+    "ocean_net": 1.0,
+    "ocean_net_ci": [
+     1.0,
+     1.0
+    ],
+    "ocean_hit_gap": 0.3775,
+    "ocean_hit_gap_ci": [
+     0.3155,
+     0.4408
+    ],
+    "jij_wtl": [
+     58,
+     0,
+     0
+    ],
+    "jij_unpaired": 13,
+    "jij_net": 1.0,
+    "jij_net_ci": [
+     1.0,
+     1.0
+    ],
+    "jij_hit_gap": 0.6338,
+    "jij_hit_gap_ci": [
+     0.5577,
+     0.7085
+    ]
+   },
+   "OR-Library": {
+    "instances": 105,
+    "runs_per_method": 1050,
+    "hybrid_ok": 1050,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 1042,
+    "ocean_ok": 1050,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 956,
+    "jij_ok": 930,
+    "jij_timeout": 120,
+    "jij_error": 0,
+    "jij_hits": 886,
+    "ocean_wtl": [
+     29,
+     75,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.2667,
+    "ocean_net_ci": [
+     0.181,
+     0.3524
+    ],
+    "ocean_hit_gap": 0.0819,
+    "ocean_hit_gap_ci": [
+     0.0467,
+     0.1219
+    ],
+    "jij_wtl": [
+     25,
+     66,
+     2
+    ],
+    "jij_unpaired": 12,
+    "jij_net": 0.2473,
+    "jij_net_ci": [
+     0.1505,
+     0.3441
+    ],
+    "jij_hit_gap": 0.1486,
+    "jij_hit_gap_ci": [
+     0.0933,
+     0.2105
+    ]
+   },
+   "dense": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 199,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 197,
+    "jij_ok": 160,
+    "jij_timeout": 40,
+    "jij_error": 0,
+    "jij_hits": 155,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.01,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.03
+    ],
+    "jij_wtl": [
+     3,
+     13,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.1875,
+    "jij_net_ci": [
+     0.0,
+     0.375
+    ],
+    "jij_hit_gap": 0.22,
+    "jij_hit_gap_ci": [
+     0.065,
+     0.41
+    ]
+   },
+   "sparse": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 199,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 195,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 191,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.02,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.06
+    ],
+    "jij_wtl": [
+     4,
+     16,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2,
+    "jij_net_ci": [
+     0.05,
+     0.4
+    ],
+    "jij_hit_gap": 0.04,
+    "jij_hit_gap_ci": [
+     0.005,
+     0.095
+    ]
+   },
+   "sk": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 166,
+    "jij_ok": 160,
+    "jij_timeout": 40,
+    "jij_error": 0,
+    "jij_hits": 127,
+    "ocean_wtl": [
+     11,
+     9,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.55,
+    "ocean_net_ci": [
+     0.35,
+     0.75
+    ],
+    "ocean_hit_gap": 0.17,
+    "ocean_hit_gap_ci": [
+     0.08,
+     0.28
+    ],
+    "jij_wtl": [
+     8,
+     8,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.5,
+    "jij_net_ci": [
+     0.25,
+     0.75
+    ],
+    "jij_hit_gap": 0.365,
+    "jij_hit_gap_ci": [
+     0.18,
+     0.56
+    ]
+   },
+   "ea": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 194,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 158,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 144,
+    "ocean_wtl": [
+     10,
+     10,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.5,
+    "ocean_net_ci": [
+     0.3,
+     0.7
+    ],
+    "ocean_hit_gap": 0.18,
+    "ocean_hit_gap_ci": [
+     0.09,
+     0.28
+    ],
+    "jij_wtl": [
+     10,
+     10,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.5,
+    "jij_net_ci": [
+     0.3,
+     0.7
+    ],
+    "jij_hit_gap": 0.25,
+    "jij_hit_gap_ci": [
+     0.125,
+     0.38
+    ]
+   },
+   "fm": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 159,
+    "jij_timeout": 41,
+    "jij_error": 0,
+    "jij_hits": 159,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     16,
+     0
+    ],
+    "jij_unpaired": 4,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.205,
+    "jij_hit_gap_ci": [
+     0.05,
+     0.4
+    ]
+   },
+   "cut": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 195,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 130,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 120,
+    "ocean_wtl": [
+     12,
+     8,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.6,
+    "ocean_net_ci": [
+     0.4,
+     0.8
+    ],
+    "ocean_hit_gap": 0.325,
+    "ocean_hit_gap_ci": [
+     0.18,
+     0.48
+    ],
+    "jij_wtl": [
+     12,
+     8,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.6,
+    "jij_net_ci": [
+     0.4,
+     0.8
+    ],
+    "jij_hit_gap": 0.375,
+    "jij_hit_gap_ci": [
+     0.225,
+     0.53
+    ]
+   },
+   "median overtime ms": {
+    "hybrid": 0.829,
+    "ocean": 0.915,
+    "jij": 0.427
+   }
+  },
+  "medium": {
+   "all": {
+    "instances": 296,
+    "runs_per_method": 2960,
+    "hybrid_ok": 2960,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2951,
+    "ocean_ok": 2930,
+    "ocean_timeout": 30,
+    "ocean_error": 0,
+    "ocean_hits": 2828,
+    "jij_ok": 2960,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 2887,
+    "ocean_wtl": [
+     107,
+     185,
+     1
+    ],
+    "ocean_unpaired": 3,
+    "ocean_net": 0.3618,
+    "ocean_net_ci": [
+     0.3072,
+     0.4164
+    ],
+    "ocean_hit_gap": 0.0416,
+    "ocean_hit_gap_ci": [
+     0.0274,
+     0.0578
+    ],
+    "jij_wtl": [
+     91,
+     195,
+     10
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2736,
+    "jij_net_ci": [
+     0.2162,
+     0.3345
+    ],
+    "jij_hit_gap": 0.0216,
+    "jij_hit_gap_ci": [
+     0.0132,
+     0.0318
+    ]
+   },
+   "regression": {
+    "instances": 35,
+    "runs_per_method": 350,
+    "hybrid_ok": 350,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 343,
+    "ocean_ok": 350,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 323,
+    "jij_ok": 350,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 327,
+    "ocean_wtl": [
+     23,
+     11,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.6286,
+    "ocean_net_ci": [
+     0.4571,
+     0.8
+    ],
+    "ocean_hit_gap": 0.0571,
+    "ocean_hit_gap_ci": [
+     0.02,
+     0.1
+    ],
+    "jij_wtl": [
+     20,
+     10,
+     5
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.4286,
+    "jij_net_ci": [
+     0.1714,
+     0.6571
+    ],
+    "jij_hit_gap": 0.0457,
+    "jij_hit_gap_ci": [
+     0.0171,
+     0.08
+    ]
+   },
+   "outside development": {
+    "instances": 260,
+    "runs_per_method": 2600,
+    "hybrid_ok": 2600,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2591,
+    "ocean_ok": 2570,
+    "ocean_timeout": 30,
+    "ocean_error": 0,
+    "ocean_hits": 2483,
+    "jij_ok": 2600,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 2538,
+    "ocean_wtl": [
+     90,
+     166,
+     1
+    ],
+    "ocean_unpaired": 3,
+    "ocean_net": 0.3463,
+    "ocean_net_ci": [
+     0.2879,
+     0.4047
+    ],
+    "ocean_hit_gap": 0.0415,
+    "ocean_hit_gap_ci": [
+     0.0265,
+     0.0588
+    ],
+    "jij_wtl": [
+     75,
+     177,
+     8
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.2577,
+    "jij_net_ci": [
+     0.1962,
+     0.3192
+    ],
+    "jij_hit_gap": 0.0204,
+    "jij_hit_gap_ci": [
+     0.0115,
+     0.0312
+    ]
+   },
+   "G-set": {
+    "instances": 71,
+    "runs_per_method": 710,
+    "hybrid_ok": 710,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 708,
+    "ocean_ok": 680,
+    "ocean_timeout": 30,
+    "ocean_error": 0,
+    "ocean_hits": 646,
+    "jij_ok": 710,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 678,
+    "ocean_wtl": [
+     66,
+     2,
+     0
+    ],
+    "ocean_unpaired": 3,
+    "ocean_net": 0.9706,
+    "ocean_net_ci": [
+     0.9265,
+     1.0
+    ],
+    "ocean_hit_gap": 0.0873,
+    "ocean_hit_gap_ci": [
+     0.0451,
+     0.138
+    ],
+    "jij_wtl": [
+     60,
+     4,
+     7
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.7465,
+    "jij_net_ci": [
+     0.5915,
+     0.8873
+    ],
+    "jij_hit_gap": 0.0423,
+    "jij_hit_gap_ci": [
+     0.0169,
+     0.0733
+    ]
+   },
+   "OR-Library": {
+    "instances": 105,
+    "runs_per_method": 1050,
+    "hybrid_ok": 1050,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 1050,
+    "ocean_ok": 1050,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 1026,
+    "jij_ok": 1050,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 1033,
+    "ocean_wtl": [
+     19,
+     86,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.181,
+    "ocean_net_ci": [
+     0.1143,
+     0.2571
+    ],
+    "ocean_hit_gap": 0.0229,
+    "ocean_hit_gap_ci": [
+     0.0067,
+     0.0448
+    ],
+    "jij_wtl": [
+     14,
+     89,
+     2
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1143,
+    "jij_net_ci": [
+     0.0476,
+     0.1905
+    ],
+    "jij_hit_gap": 0.0162,
+    "jij_hit_gap_ci": [
+     0.0038,
+     0.0324
+    ]
+   },
+   "dense": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 198,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.01,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.03
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sparse": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 197,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.015,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.045
+    ],
+    "jij_wtl": [
+     1,
+     19,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.05,
+    "jij_net_ci": [
+     0.0,
+     0.15
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sk": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 193,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     7,
+     13,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.35,
+    "ocean_net_ci": [
+     0.15,
+     0.55
+    ],
+    "ocean_hit_gap": 0.035,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.085
+    ],
+    "jij_wtl": [
+     0,
+     19,
+     1
+    ],
+    "jij_unpaired": 0,
+    "jij_net": -0.05,
+    "jij_net_ci": [
+     -0.15,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "ea": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 197,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 185,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 189,
+    "ocean_wtl": [
+     4,
+     15,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.15,
+    "ocean_net_ci": [
+     -0.05,
+     0.35
+    ],
+    "ocean_hit_gap": 0.06,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.135
+    ],
+    "jij_wtl": [
+     7,
+     13,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.35,
+    "jij_net_ci": [
+     0.15,
+     0.55
+    ],
+    "jij_hit_gap": 0.04,
+    "jij_hit_gap_ci": [
+     0.01,
+     0.085
+    ]
+   },
+   "fm": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "cut": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 196,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 183,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 187,
+    "ocean_wtl": [
+     9,
+     11,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.45,
+    "ocean_net_ci": [
+     0.25,
+     0.65
+    ],
+    "ocean_hit_gap": 0.065,
+    "ocean_hit_gap_ci": [
+     0.025,
+     0.115
+    ],
+    "jij_wtl": [
+     9,
+     11,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.45,
+    "jij_net_ci": [
+     0.25,
+     0.65
+    ],
+    "jij_hit_gap": 0.045,
+    "jij_hit_gap_ci": [
+     0.015,
+     0.08
+    ]
+   },
+   "median overtime ms": {
+    "hybrid": 1.372,
+    "ocean": 3.507,
+    "jij": 0.91
+   }
+  },
+  "long": {
+   "all": {
+    "instances": 296,
+    "runs_per_method": 2960,
+    "hybrid_ok": 2960,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2959,
+    "ocean_ok": 2960,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 2941,
+    "jij_ok": 2960,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 2947,
+    "ocean_wtl": [
+     84,
+     210,
+     2
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.277,
+    "ocean_net_ci": [
+     0.2264,
+     0.3311
+    ],
+    "ocean_hit_gap": 0.0061,
+    "ocean_hit_gap_ci": [
+     0.0007,
+     0.0142
+    ],
+    "jij_wtl": [
+     59,
+     222,
+     15
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1486,
+    "jij_net_ci": [
+     0.0946,
+     0.2061
+    ],
+    "jij_hit_gap": 0.0041,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0111
+    ]
+   },
+   "regression": {
+    "instances": 35,
+    "runs_per_method": 350,
+    "hybrid_ok": 350,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 350,
+    "ocean_ok": 350,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 349,
+    "jij_ok": 350,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 349,
+    "ocean_wtl": [
+     21,
+     13,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.5714,
+    "ocean_net_ci": [
+     0.3714,
+     0.7429
+    ],
+    "ocean_hit_gap": 0.0029,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0086
+    ],
+    "jij_wtl": [
+     11,
+     14,
+     10
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0286,
+    "jij_net_ci": [
+     -0.2286,
+     0.2857
+    ],
+    "jij_hit_gap": 0.0029,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0086
+    ]
+   },
+   "outside development": {
+    "instances": 260,
+    "runs_per_method": 2600,
+    "hybrid_ok": 2600,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 2599,
+    "ocean_ok": 2600,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 2583,
+    "jij_ok": 2600,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 2587,
+    "ocean_wtl": [
+     67,
+     191,
+     2
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.25,
+    "ocean_net_ci": [
+     0.1962,
+     0.3038
+    ],
+    "ocean_hit_gap": 0.0062,
+    "ocean_hit_gap_ci": [
+     0.0004,
+     0.015
+    ],
+    "jij_wtl": [
+     47,
+     201,
+     12
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1346,
+    "jij_net_ci": [
+     0.0808,
+     0.1923
+    ],
+    "jij_hit_gap": 0.0046,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0123
+    ]
+   },
+   "G-set": {
+    "instances": 71,
+    "runs_per_method": 710,
+    "hybrid_ok": 710,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 709,
+    "ocean_ok": 710,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 695,
+    "jij_ok": 710,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 698,
+    "ocean_wtl": [
+     62,
+     8,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.8592,
+    "ocean_net_ci": [
+     0.7606,
+     0.9437
+    ],
+    "ocean_hit_gap": 0.0197,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0521
+    ],
+    "jij_wtl": [
+     47,
+     12,
+     12
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.493,
+    "jij_net_ci": [
+     0.3099,
+     0.662
+    ],
+    "jij_hit_gap": 0.0155,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0437
+    ]
+   },
+   "OR-Library": {
+    "instances": 105,
+    "runs_per_method": 1050,
+    "hybrid_ok": 1050,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 1050,
+    "ocean_ok": 1050,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 1048,
+    "jij_ok": 1050,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 1050,
+    "ocean_wtl": [
+     11,
+     94,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.1048,
+    "ocean_net_ci": [
+     0.0476,
+     0.1714
+    ],
+    "ocean_hit_gap": 0.0019,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0057
+    ],
+    "jij_wtl": [
+     4,
+     99,
+     2
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.019,
+    "jij_net_ci": [
+     -0.0286,
+     0.0667
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "dense": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sparse": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "sk": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     1,
+     19,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.05,
+    "ocean_net_ci": [
+     0.0,
+     0.15
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     19,
+     1
+    ],
+    "jij_unpaired": 0,
+    "jij_net": -0.05,
+    "jij_net_ci": [
+     -0.15,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "ea": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 199,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     4,
+     16,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.2,
+    "ocean_net_ci": [
+     0.05,
+     0.4
+    ],
+    "ocean_hit_gap": 0.005,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.015
+    ],
+    "jij_wtl": [
+     2,
+     18,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.1,
+    "jij_net_ci": [
+     0.0,
+     0.25
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "fm": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 200,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 200,
+    "ocean_wtl": [
+     0,
+     20,
+     0
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.0,
+    "ocean_net_ci": [
+     0.0,
+     0.0
+    ],
+    "ocean_hit_gap": 0.0,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_wtl": [
+     0,
+     20,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.0,
+    "jij_net_ci": [
+     0.0,
+     0.0
+    ],
+    "jij_hit_gap": 0.0,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "cut": {
+    "instances": 20,
+    "runs_per_method": 200,
+    "hybrid_ok": 200,
+    "hybrid_timeout": 0,
+    "hybrid_error": 0,
+    "hybrid_hits": 200,
+    "ocean_ok": 200,
+    "ocean_timeout": 0,
+    "ocean_error": 0,
+    "ocean_hits": 199,
+    "jij_ok": 200,
+    "jij_timeout": 0,
+    "jij_error": 0,
+    "jij_hits": 199,
+    "ocean_wtl": [
+     5,
+     14,
+     1
+    ],
+    "ocean_unpaired": 0,
+    "ocean_net": 0.2,
+    "ocean_net_ci": [
+     0.0,
+     0.4
+    ],
+    "ocean_hit_gap": 0.005,
+    "ocean_hit_gap_ci": [
+     0.0,
+     0.015
+    ],
+    "jij_wtl": [
+     6,
+     14,
+     0
+    ],
+    "jij_unpaired": 0,
+    "jij_net": 0.3,
+    "jij_net_ci": [
+     0.1,
+     0.5
+    ],
+    "jij_hit_gap": 0.005,
+    "jij_hit_gap_ci": [
+     0.0,
+     0.015
+    ]
+   },
+   "median overtime ms": {
+    "hybrid": 0.793,
+    "ocean": 3.671,
+    "jij": 1.329
+   }
+  }
+ },
+ "failures": {
+  "default short": {
+   "G-set": [
+    "G63 (jij)"
+   ],
+   "OR-Library": [
+    "bqp1000-9 (jij)"
+   ]
+  },
+  "default medium": {
+   "G-set": [
+    "G35 (jij)",
+    "G36 (jij)",
+    "G62 (jij)",
+    "G63 (jij)"
+   ]
+  },
+  "default long": {
+   "G-set": [
+    "G35 (jij)",
+    "G36 (jij)",
+    "G41 (jij)",
+    "G58 (jij)",
+    "G63 (jij)",
+    "G72 (jij)"
+   ],
+   "OR-Library": [
+    "bqp2500-9 (ocean, jij)"
+   ]
+  },
+  "tuned short": {
+   "OR-Library": [
+    "bqp1000-5 (ocean)",
+    "bqp1000-8 (jij)",
+    "bqpgka-44 (jij)"
+   ]
+  },
+  "tuned medium": {
+   "G-set": [
+    "G5 (jij)",
+    "G19 (jij)",
+    "G36 (jij)",
+    "G37 (jij)",
+    "G47 (jij)",
+    "G63 (jij)",
+    "G72 (jij)"
+   ],
+   "OR-Library": [
+    "bqp1000-5 (jij)",
+    "bqp2500-9 (jij)"
+   ],
+   "sk": [
+    "sk-512-0 (jij)"
+   ],
+   "ea": [
+    "ea-256-0 (ocean)"
+   ]
+  },
+  "tuned long": {
+   "G-set": [
+    "G15 (jij)",
+    "G38 (jij)",
+    "G42 (jij)",
+    "G51 (jij)",
+    "G52 (ocean, jij)",
+    "G53 (jij)",
+    "G54 (jij)",
+    "G58 (jij)",
+    "G63 (jij)",
+    "G64 (jij)",
+    "G77 (jij)",
+    "G81 (jij)"
+   ],
+   "OR-Library": [
+    "bqp2500-5 (jij)",
+    "bqp2500-9 (jij)"
+   ],
+   "sk": [
+    "sk-512-0 (jij)"
+   ],
+   "cut": [
+    "cut-512-0 (ocean)"
+   ]
+  }
+ }
+}

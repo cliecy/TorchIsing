@@ -3240,5 +3240,30 @@
     "jij": 0.667
    }
   }
+ },
+ "failures": {
+  "default short": {
+   "sparse": [
+    "frozen-sparse-512-3 (ocean)"
+   ]
+  },
+  "default long": {
+   "ea": [
+    "frozen-ea-576-0 (jij)"
+   ]
+  },
+  "tuned short": {
+   "sk": [
+    "frozen-sk-512-1 (jij)"
+   ]
+  },
+  "tuned medium": {
+   "sk": [
+    "frozen-sk-512-1 (jij)"
+   ],
+   "cut": [
+    "frozen-cut-128-3 (ocean)"
+   ]
+  }
  }
 }

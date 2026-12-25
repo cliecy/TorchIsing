@@ -176,6 +176,20 @@ def select(rows, settings):
     return chosen, {m: round(t / 1000, 1) for m, t in spent.items()}
 
 
+def failures(table):
+    """List every case TorchIsing loses or answers late, by arm, budget and family."""
+    out = defaultdict(lambda: defaultdict(list))
+    for r in table:
+        bad = [m for m in RIVALS if (r[m + "_delta"] or 0) < 0]
+        if r["hybrid_timeout"] or r["hybrid_error"]:
+            bad.append("no solution")
+        if bad:
+            out[f"{r['arm']} {r['budget']}"][r["family"]].append(
+                f"{r['case']} ({', '.join(bad)})"
+            )
+    return out
+
+
 def survival(rows, targets, methods=B.METHODS):
     """Kaplan-Meier style counts: hits, censored runs and median time to target."""
     out = {}
@@ -243,6 +257,7 @@ def report(panel, files, out_dir):
                 late = [x for x in late if x is not None]
                 over[m] = round(float(np.median(late)), 3) if late else None
             result[arm][label]["median overtime ms"] = over
+    result["failures"] = failures(table)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{panel}-summary.json").write_text(json.dumps(result, indent=1) + "\n")
     head = ["arm", "budget", "family", "case", "target"]
@@ -255,6 +270,7 @@ def report(panel, files, out_dir):
 
 
 def show(result):
+    lost = result.pop("failures")
     for arm, parts in result.items():
         print(f"\n### {arm}\n\ntime to target: {json.dumps(parts['time_to_target'])}\n")
         print("| Budget | Group | N | No solution TI/Oc/OJ | Hit rate TI/Oc/OJ | vs Ocean W/T/L | net [95%] | vs OpenJij W/T/L | net [95%] |")
@@ -271,6 +287,10 @@ def show(result):
                     line.append("/".join(map(str, s[m + "_wtl"])))
                     line.append(f"{s.get(m + '_net')} {s.get(m + '_net_ci')}")
                 print("| " + " | ".join(map(str, line)) + " |")
+    print("\n### Cases with a lower mean or missing answers\n")
+    for setting, families in lost.items():
+        for name, names in families.items():
+            print(f"- {setting}, {name}: {', '.join(names)}")
 
 
 if __name__ == "__main__":

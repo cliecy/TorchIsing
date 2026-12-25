@@ -69,6 +69,7 @@ Costs are estimates for representative formulations, not vendor internals ($n$ v
 - **v0.2 (Devices)**: Added a shared CPU and Metal loop, extended Triton to dense fields, and compared random with sequential scans. Initial auto-device tests exposed CPU vs accelerator tensor mismatches; tests now transfer scores explicitly and pin the exhaustive oracle to CPU. See [device measurements](benchmarks.md#device-latency-cooperative-metal-and-dense-ocean-v02).
 - **v0.3 (Wide CUDA & polish)**: Removed the 1,024-width CUDA fallback cliff through width 8,192 and added optional steepest-descent polish. Fixed a Triton compilation failure by replacing a loop `break` with an active predicate. See [CUDA scaling and polish](benchmarks.md#cuda-scaling-and-dense-polish-v03).
 - **v0.4 (Sparse & public validation)**: The initial 20-sweep sparse CPU baseline passed 47 of 140 held-out cases against Ocean and OpenJij. Joint flips and shuffled visits improved development results. A three-sweep unit test revealed that thermal moves could undo a pair escape, so the last two pair-mode sweeps now quench. The exploratory hybrid solved two previous misses (G49 via parity, bqp250-7 via tabu), but fresh seeds and stronger external settings exposed 35 losses across 296 cases. Retain these cases as regressions; test future claims on independent inputs, prepared-model timings, and target-based protocols. See [public comparisons](benchmarks.md#public-and-out-of-sample-sparse-comparisons-v04).
+- **Equal time, FP32 and prior work (unreleased)**: Restart loops showed that OpenJij's cold-call time on dense inputs is mostly model conversion, so comparators now keep their models. A panel seeded by the frozen protocol's hash confirmed the lead on new small and medium cases, while tuned OpenJij closed most of the gap at long budgets. A kernel-exact FP64 trace found no systematic FP32 loss, so periodic recomputation was not pursued. Prior-work searches found accepted-prefix replay in SAT solvers and graph partitioning. See [equal-time results](benchmarks.md#equal-time-comparison).
 
 ## Open questions and roadmap
 
@@ -79,6 +80,9 @@ Costs are estimates for representative formulations, not vendor internals ($n$ v
 - Extend the [FP32 audit](benchmarks.md#fp32-precision-and-objective-scale) beyond 512 variables and 200,000 steps.
 - Characterize crossover points against sparse colored sweeps and Simulated Bifurcation.
 - Verify licenses before importing any third-party code.
+
+- Add a prepared-model API to `solve_sparse`, so restarts skip validation and CSR construction as the comparators do.
+- Find what tuned OpenJij does better on G35, G58, G63 and similar graphs at long budgets, and tune beyond 2,560 sweeps.
 
 ### Research queue
 

@@ -94,9 +94,9 @@ Pass `device="cpu"`, `"mps"`, `"cuda"`, or `"cuda:1"` to pin execution (`device=
 | Document | Contents |
 |---|---|
 | [`docs/algorithms.md`](docs/algorithms.md) | Objectives, low-rank factor caching, reverse replay, dense polish, sparse hybrid & GPU colored solvers, precision and memory tradeoffs |
-| [`docs/benchmarks.md`](docs/benchmarks.md) | 296-instance Ocean/OpenJij comparison (including all 35 losses), CUDA 8192 scaling, dense polish trials, CPU/Metal/CUDA latency, and pilot runs ([offline explorer](https://github.com/cliecy/TorchIsing/releases/download/v0.4.0/explorer.html)) |
+| [`docs/benchmarks.md`](docs/benchmarks.md) | Equal-time Ocean/OpenJij comparison on 456 cases, FP32 audit, the earlier fixed-work comparison (including all 35 losses), CUDA 8192 scaling, dense polish trials, CPU/Metal/CUDA latency, and pilot runs ([offline explorer](https://github.com/cliecy/TorchIsing/releases/download/v0.4.0/explorer.html)) |
 | [`docs/reproducing.md`](docs/reproducing.md) | End-to-end reproduction and archive audit commands for every benchmark suite |
-| [`docs/research.md`](docs/research.md) | Literature notes, competitor screening matrix, chronological research log, open questions, and roadmap ([BibTeX](docs/references.bib)) |
+| [`docs/research.md`](docs/research.md) | Literature notes, prior work on the core ideas, competitor screening matrix, chronological research log, open questions, and roadmap ([BibTeX](docs/references.bib)) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history |
 
 ## Project structure
@@ -113,7 +113,9 @@ TorchIsing/
 │   ├── v0.3-cuda/       # Wide CUDA scaling (up to N=8192) and dense polish runs
 │   ├── public/          # v0.4 development/test public graph suite archives
 │   ├── public-pilot/    # Excluded preliminary public-loader pilot archive
-│   └── validation/      # v0.4 296-case fresh & unseen scorecard and explorer
+│   ├── validation/      # v0.4 296-case fresh & unseen scorecard and explorer
+│   ├── equal-time/      # Protocol, tuning, historical and frozen equal-time runs
+│   └── precision/       # FP32 traces, FP32/FP64 pairs, scaling and device checks
 ├── CHANGELOG.md
 ├── LICENSE
 ├── pyproject.toml
