@@ -1,9 +1,11 @@
+import warnings
 from importlib.util import find_spec
 from dataclasses import dataclass
 from time import perf_counter
 import torch
 from .dispatch import (
     choose,
+    fallback_reason,
     resolve,
     sync,
     cpu,
@@ -179,13 +181,17 @@ class SimulatedAnnealing:
         counts = torch.zeros((b, r), device=dev, dtype=torch.int32)
         sync(dev)
         prep = perf_counter() - start
-        backend = choose(
-            self.backend,
-            dev,
-            self.dtype,
-            k,
-            max(a.numel(), x.numel(), z.numel(), ids.numel()),
-        )
+        size = max(a.numel(), x.numel(), z.numel(), ids.numel())
+        backend = choose(self.backend, dev, self.dtype, k, size)
+        reason = None
+        if backend == "torch" and self.backend == "auto":
+            reason, fixable = fallback_reason(dev, self.dtype, k, size)
+            if fixable:
+                warnings.warn(
+                    f"Using slower eager PyTorch on {dev.type}: {reason}.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
         if backend in ("native", "metal"):
             args = (x, z, a, w, ids, u, temp, counts)
             dims = (n, k, r, s, sign, int(low))
@@ -287,6 +293,7 @@ class SimulatedAnnealing:
                 polish_limit=limit,
                 order=self.order,
                 backend=backend,
+                fallback_reason=reason,
                 device=str(dev),
                 maximize=maximize,
             ),
