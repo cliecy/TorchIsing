@@ -81,7 +81,7 @@ Costs are estimates for representative formulations, not vendor internals ($n$ v
 - Characterize crossover points against sparse colored sweeps and Simulated Bifurcation.
 - Verify licenses before importing any third-party code.
 
-- Add a prepared-model API to `solve_sparse`, so restarts skip validation and CSR construction as the comparators do.
+- Repeat the equal-time comparison with `SparseModel`, which now skips validation and CSR construction on restarts as the comparators do. It needs a new protocol and fresh instances.
 - Find what tuned OpenJij does better on G35, G58, G63 and similar graphs at long budgets, and tune beyond 2,560 sweeps.
 
 ### Research queue

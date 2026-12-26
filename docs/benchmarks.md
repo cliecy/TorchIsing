@@ -5,6 +5,7 @@ All archived benchmark datasets live under [`experiments/`](../experiments). Ste
 ## Contents
 
 - [Equal-time comparison](#equal-time-comparison)
+- [Reusing a sparse model](#reusing-a-sparse-model)
 - [FP32 precision and objective scale](#fp32-precision-and-objective-scale)
 - [Public and out-of-sample sparse comparisons (v0.4)](#public-and-out-of-sample-sparse-comparisons-v04)
 - [CUDA scaling and dense polish (v0.3)](#cuda-scaling-and-dense-polish-v03)
@@ -28,7 +29,7 @@ All archived benchmark datasets live under [`experiments/`](../experiments). Ste
 | M | up to 40,000 | 100 / 300 / 1,000 ms |
 | L | larger | 500 / 1,500 / 5,000 ms |
 
-- **Ocean and OpenJij keep their converted model and temperature schedule between restarts**, which leaves their samples unchanged. TorchIsing has no such API and rebuilds on every call. This matters: on bqp2500-1 a cold 8-read OpenJij call took 970 ms, but 88 ms with a prebuilt model, against 85 ms for TorchIsing. On such dense inputs, most of the single-call time advantage over OpenJij is model conversion, not search.
+- **Ocean and OpenJij keep their converted model and temperature schedule between restarts**, which leaves their samples unchanged. TorchIsing had no such API when these runs were made and rebuilt on every call. [`SparseModel`](#reusing-a-sparse-model) now avoids that, but these results do not use it. Conversion can dominate a call: on bqp2500-1 a cold 8-read OpenJij call took 970 ms, but 88 ms with a prebuilt model, against 85 ms for TorchIsing. On such dense inputs, most of the single-call time advantage over OpenJij is model conversion, not search.
 - *Archived settings* use 8 reads × 160 sweeps for all three. *Tuned settings* give each method 12 candidates and about 1,600 s of search on 66 development cases, then pick one per size class and budget by a pre-registered rule. All three chose the longest candidate (1 × 2,560) at the long budget in classes M and L, so longer runs might improve any of them.
 - The historical panel is the 296 archived cases with new seeds 201–210. Its target is the highest archived mean of the three methods. The frozen panel is 160 cases drawn after commit `f59cce7` fixed code, versions, settings and metrics, seeded by the hash of the protocol file. Its target is the best score from separate reference seeds. 120 cases come from the six earlier families and 40 from two new ones: weighted cuts with communities, and sparse QUBOs with mixed-sign real weights.
 - Seven runs shared the machine on separate physical cores, with method order rotated. In a pilot, sharing cost each method up to about 4% of its calls. Package versions are in [`protocol.json`](../experiments/equal-time/protocol.json).
@@ -72,6 +73,29 @@ Subgroups at the **long** budget with **tuned** settings, the hardest comparison
 - Thirty-six of the 296 historical cases were also used for tuning. Excluding them changes no conclusion (row "outside development").
 
 Every case, including misses, late answers and unpaired cases, is in the [historical](../experiments/equal-time/historical-scorecard.csv) and [frozen](../experiments/equal-time/frozen-scorecard.csv) scorecards. No run raised an error. The [records](../experiments/equal-time) hold every improving candidate as bits.
+
+---
+
+## Reusing a sparse model
+
+`SparseModel` validates and prepares a problem once. The table gives the median time of one call over 15 seeds on one core of the same Ryzen 7 9700X, in the default `hybrid` mode. Both columns return identical solutions, and the time to build the model is not included.
+
+| Case | Replicas × sweeps | `solve_sparse` | `SparseModel.solve` | Time saved |
+|---|---|---:|---:|---:|
+| bqp250-1 | 8 × 160 (default) | 2.26 ms | 2.14 ms | 5% |
+| bqp250-1 | 1 × 160 | 0.48 ms | 0.31 ms | 36% |
+| bqp250-1 | 1 × 40 | 0.30 ms | 0.13 ms | 56% |
+| G1 | 8 × 160 (default) | 8.53 ms | 7.57 ms | 11% |
+| G1 | 1 × 160 | 2.01 ms | 1.03 ms | 49% |
+| G1 | 1 × 40 | 1.39 ms | 0.42 ms | 70% |
+| G58 | 8 × 160 (default) | 46.21 ms | 44.60 ms | 3% |
+| G58 | 1 × 160 | 7.37 ms | 5.71 ms | 23% |
+| G58 | 1 × 40 | 3.36 ms | 1.70 ms | 49% |
+| bqp2500-1 | 8 × 160 (default) | 79.04 ms | 55.55 ms | 30% |
+| bqp2500-1 | 1 × 160 | 31.45 ms | 7.65 ms | 76% |
+| bqp2500-1 | 1 × 40 | 27.54 ms | 3.93 ms | 86% |
+
+The search itself is not faster, so the gain is small when a call does many sweeps on a sparse graph. These are call times, not solution quality at equal time.
 
 ---
 

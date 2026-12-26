@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Compatibility**: `solve_sparse(mode="single")` now rejects repeated undirected edges like every other mode. It previously summed them. [Merge repeats first](docs/algorithms.md#repeated-edges) to keep old results.
+- Added `SparseModel`, which validates and prepares a sparse problem once for many `solve` calls. Results are identical to `solve_sparse`. See [reusing a sparse model](docs/algorithms.md#reusing-a-sparse-model).
 - `auto` now reports `solver_metadata["fallback_reason"]` and warns when a missing extension, Triton or Metal compiler causes eager PyTorch to run.
 - Documented what `best_energy`, `parity_certificate`, `polish_moves` and `colored` FP32 scores mean, with regression tests.
 - Published an [equal-time comparison](docs/benchmarks.md#equal-time-comparison) with tuned competitors, time to target and a panel generated after the protocol was frozen. The lead narrows with time, and OpenJij stays ahead on some G-set graphs.

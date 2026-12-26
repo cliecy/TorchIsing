@@ -41,6 +41,11 @@ print(result.best_energy.shape)
 # Sparse undirected interactions
 sparse = ti.solve_sparse(([0, 1], [1, 2]), [-4, 3], linear=[1, 1, -1])
 print(sparse.best_energy.item())
+
+# Restart one sparse problem without preparing it again
+model = ti.SparseModel(([0, 1], [1, 2]), [-4, 3], linear=[1, 1, -1])
+restarts = [model.solve(seed=s, num_replicas=1) for s in range(10)]
+print(min(r.best_energy.item() for r in restarts))
 ```
 
 ### Reading a result
@@ -72,6 +77,7 @@ result = solver.solve(torch.tensor([[1.0, -3.0], [0.0, 1.0]]))
 | Ising spins ($s \in \{-1, +1\}^N$) | `ti.solve_ising(J, h)` | Evaluates $s^\top J s + h^\top s + \text{offset}$; single problem, supports `polish` |
 | Low-rank FM factors | `ti.solve_low_rank(V, w)` | Matrix-free $O(K)$ updates for `[N, K]` or `[B, N, K]`; no `polish` |
 | Sparse undirected graph | `ti.solve_sparse((i, j), v, linear=b)` | Unique undirected edges in every mode ([merge repeats first](docs/algorithms.md#repeated-edges)), zero-based indices; CPU hybrid (default) or GPU colored |
+| Same sparse graph, many solves | `ti.SparseModel((i, j), v, linear=b).solve(seed=s)` | [Reuses validation and graph preparation](docs/algorithms.md#reusing-a-sparse-model); same results as `solve_sparse` |
 | `TorchFM` model | `ti.solve_fm(model)` | Maximizes by default and includes `lin.bias` |
 
 ## Devices and backends

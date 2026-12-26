@@ -52,29 +52,38 @@ static int consistent(int n,int m,const double *b,const int *ptr,const Edge *adj
 }
 
 #if defined(_WIN32)
-__declspec(dllexport)
+#define EXPORT __declspec(dllexport)
+#else
+#define EXPORT
 #endif
-int sparse_sa(int n,int m,int replicas,int sweeps,int sign,int pairs,uint64_t seed,
+
+// Fill zeroed ptr[n+1] and adj[2m] with the signed adjacency lists.
+EXPORT void sparse_csr(int n,int m,int sign,const int *from,const int *to,
+                       const double *v,int *ptr,Edge *adj) {
+    for(int p=0;p<m;p++){ptr[from[p]+1]++;ptr[to[p]+1]++;}
+    for(int i=0;i<n;i++)ptr[i+1]+=ptr[i];
+    // Filling advances each start to the next one. Shift them back afterwards.
+    for(int p=0;p<m;p++){
+        int i=from[p],j=to[p];
+        adj[ptr[i]++]=(Edge){j,sign*v[p]};
+        adj[ptr[j]++]=(Edge){i,sign*v[p]};
+    }
+    memmove(ptr+1,ptr,(size_t)n*sizeof(int));
+    ptr[0]=0;
+}
+
+// The problem arrays are read only, so concurrent calls may share them.
+EXPORT int sparse_sa(int n,int m,int replicas,int sweeps,int sign,int pairs,uint64_t seed,
               const int *from,const int *to,const double *v,const double *b,
-              uint8_t *answers,double *energies,int64_t *stats) {
-    int *ptr=calloc((size_t)n+1,sizeof(int)), *cursor=malloc((size_t)n*sizeof(int));
-    Edge *adj=malloc((2*(size_t)m+1)*sizeof(Edge));
+              const int *ptr,const Edge *adj,uint8_t *answers,double *energies,
+              int64_t *stats) {
+    int *cursor=malloc((size_t)n*sizeof(int));
     double *h=malloc((size_t)n*sizeof(double));
     uint8_t *x=malloc((size_t)n);
     int status=-1;
-    if(!ptr || !cursor || !adj || !h || !x) goto cleanup;
+    if(!cursor || !h || !x) goto cleanup;
     double sumsq=0;
-    for(int p=0;p<m;p++){
-        ptr[from[p]+1]++; ptr[to[p]+1]++;
-        sumsq+=v[p]*v[p];
-    }
-    for(int i=0;i<n;i++) ptr[i+1]+=ptr[i];
-    memcpy(cursor,ptr,(size_t)n*sizeof(int));
-    for(int p=0;p<m;p++){
-        int i=from[p],j=to[p];
-        adj[cursor[i]++]=(Edge){j,sign*v[p]};
-        adj[cursor[j]++]=(Edge){i,sign*v[p]};
-    }
+    for(int p=0;p<m;p++)sumsq+=v[p]*v[p];
     int hybrid=pairs==3;
     if(hybrid && consistent(n,m,b,ptr,adj,sign,cursor,x)){
         double val=0;
@@ -196,6 +205,6 @@ int sparse_sa(int n,int m,int replicas,int sweeps,int sign,int pairs,uint64_t se
     }
     status=0;
 cleanup:
-    free(ptr);free(cursor);free(adj);free(h);free(x);
+    free(cursor);free(h);free(x);
     return status;
 }
