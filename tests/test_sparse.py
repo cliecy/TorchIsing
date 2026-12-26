@@ -1,4 +1,5 @@
 import itertools
+from concurrent.futures import ThreadPoolExecutor
 from importlib.util import find_spec
 import numpy as np
 import torch
@@ -158,3 +159,96 @@ def test_tabu_keeps_incumbent():
     assert r.solver_metadata["tabu_moves"] == 48
     x = r.solutions.numpy().astype(float)
     np.testing.assert_allclose(x @ b + (x[:, i] * x[:, j]) @ w, r.energies)
+
+
+def problem(n=60, m=150):
+    g = np.random.default_rng(3)
+    i, j = np.triu_indices(n, 1)
+    keep = g.choice(len(i), m, replace=False)
+    return i[keep], j[keep], g.normal(size=m), g.normal(size=n)
+
+
+@pytest.mark.parametrize("maximize", [False, True])
+def test_model_matches_solve_sparse(maximize):
+    i, j, v, b = problem()
+    objective = dict(linear=b, maximize=maximize, offset=2)
+    model = ti.SparseModel((i, j), v, **objective)
+    # Interleaved modes and seeds must not leave state behind in the model.
+    for seed in (4, 9, 4):
+        for mode in ("single", "pairs", "shuffle", "hybrid", "colored"):
+            options = dict(seed=seed, mode=mode, sweeps=20, num_replicas=3)
+            a = model.solve(**options)
+            c = ti.solve_sparse((i, j), v, **objective, **options)
+            assert torch.equal(a.solutions, c.solutions)
+            assert torch.equal(a.energies, c.energies)
+            assert a.accepted_moves == c.accepted_moves
+            assert a.attempted_moves == c.attempted_moves
+            assert a.solver_metadata == c.solver_metadata
+
+
+def test_model_defaults_match_solve_sparse():
+    i, j, v, b = problem()
+    a = ti.SparseModel((i, j), v, linear=b).solve()
+    c = ti.solve_sparse((i, j), v, linear=b)
+    assert torch.equal(a.solutions, c.solutions)
+    assert a.solver_metadata == c.solver_metadata
+
+
+def test_model_owns_its_inputs():
+    # Matching dtypes, so nothing but an explicit copy protects the model.
+    i, j, v, b = problem()
+    i, j = i.astype(np.int32), j.astype(np.int32)
+    model = ti.SparseModel((i, j), v, linear=b)
+    before = model.solve(seed=1)
+    for a in (i, j, v, b):
+        a[:] = 0
+    assert torch.equal(model.solve(seed=1).energies, before.energies)
+    # The adjacency lists were cached above. Coloring reads the arrays only now.
+    out = model.solve(seed=1, mode="colored")
+    i, j, v, b = problem()
+    x = out.solutions.double().numpy()
+    np.testing.assert_allclose(
+        x @ b + (x[:, i] * x[:, j]) @ v, out.energies.numpy(), rtol=1e-5
+    )
+
+
+def test_model_is_shared_between_threads():
+    i, j, v, b = problem()
+    expected = [
+        ti.solve_sparse((i, j), v, linear=b, seed=s).solutions for s in range(16)
+    ]
+    model = ti.SparseModel((i, j), v, linear=b)
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda s: model.solve(seed=s).solutions, range(16)))
+    assert all(map(torch.equal, got, expected))
+
+
+@pytest.mark.parametrize("dev", devices)
+def test_model_reuses_the_colored_graph(dev, monkeypatch):
+    from torchising import colored
+
+    i, j, v, b = problem()
+    calls = []
+    partition = colored.partition
+    monkeypatch.setattr(
+        colored, "partition", lambda *a: calls.append(1) or partition(*a)
+    )
+    model = ti.SparseModel((i, j), v, linear=b)
+    a, c = [model.solve(mode="colored", device=dev, seed=2) for _ in range(2)]
+    assert len(calls) == 1
+    assert torch.equal(a.solutions, c.solutions)
+    assert a.solutions.device.type == torch.device(dev).type
+
+
+def test_model_rejects_invalid_input():
+    with pytest.raises(ValueError, match="repeated"):
+        ti.SparseModel(([0, 1], [1, 0]), [1, 2], linear=[0, 0])
+    model = ti.SparseModel(([0], [1]), [1], linear=[0, 0])
+    for options in (dict(mode="x"), dict(sweeps=0), dict(device="mps", mode="hybrid")):
+        with pytest.raises(ValueError):
+            model.solve(**options)
+
+
+def test_model_without_edges():
+    out = ti.SparseModel(([], []), [], linear=[1, -2]).solve()
+    assert out.best_solution.tolist() == [0, 1] and out.best_energy.item() == -2

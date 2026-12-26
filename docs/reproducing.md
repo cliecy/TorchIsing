@@ -7,6 +7,7 @@ All scripts live in [`benchmarks/`](../benchmarks) and read/write from the repos
 | Suite | Scripts | Archived data |
 |---|---|---|
 | Equal-time comparison | `budget`, `budget_report`, `unseen`, `public_data` | `experiments/equal-time/` |
+| Sparse model reuse | `sparse_model` | none, table in `docs/benchmarks.md` |
 | FP32 precision & scale | `precision`, `precision_report` | `experiments/precision/` |
 | v0.4 public & validation | `public_data`, `public`, `unseen`, `public_gpu`, `large_graph`, `public_report`, `validation`, `explorer` | `experiments/validation/`, `experiments/public/`, `experiments/public-pilot/` |
 | v0.3 CUDA scaling & polish | `profile_cuda`, `transfers`, `wide`, `wide_report`, `quality`, `audit_v03` | `experiments/v0.3-cuda/` |
@@ -28,7 +29,7 @@ python -m benchmarks.budget_report historical experiments/equal-time/historical.
 git diff --exit-code experiments/equal-time
 ```
 
-`experiments/equal-time/protocol.json` holds budgets, seeds, selected settings, package versions and source hashes. Its SHA-256 seeds the frozen panel, so editing the file changes the instances. To run the same comparison on another Linux machine, pass physical core numbers to `--cpus` and leave the machine otherwise idle:
+`experiments/equal-time/protocol.json` holds budgets, seeds, selected settings, package versions and source hashes. Its SHA-256 seeds the frozen panel, so editing the file changes the instances. New `frozen` runs also refuse to start unless the solver sources match those hashes, so check out `eb7d73f` first. Rebuilding tables works on any later commit. To run the same comparison on another Linux machine, pass physical core numbers to `--cpus` and leave the machine otherwise idle:
 
 ```sh
 export OMP_NUM_THREADS=1
@@ -38,6 +39,14 @@ python -m benchmarks.budget historical --arms default tuned --seeds 201 210 --cp
 ```
 
 Interrupted runs resume from the output file. A new comparison needs its own protocol: run `python -m benchmarks.budget calibrate`, set budgets, tune with `python -m benchmarks.budget dev --arms tune --seeds 1 2 --out dev.jsonl`, select with `python -m benchmarks.budget_report select dev.jsonl`, pin sources with `python -m benchmarks.budget freeze` and commit before generating any evaluation instance. The archived tuning log is `dev.jsonl.gz`, and `calibration.jsonl` holds the call times behind the budgets.
+
+## Sparse model reuse
+
+```sh
+OMP_NUM_THREADS=1 taskset -c 2 python -m benchmarks.sparse_model bqp250-1 G1 G58 bqp2500-1
+```
+
+This needs the instances from `python -m benchmarks.public_data` and takes a few seconds. Drop `taskset` outside Linux.
 
 ## FP32 precision and objective scale
 

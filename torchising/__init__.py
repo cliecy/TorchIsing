@@ -319,4 +319,4 @@ def solve_ising(J, h, *, maximize=False, offset=0.0, **options):
     """Solve a spin objective with spins in {-1,+1}."""
     return SimulatedAnnealing(**options).solve_ising(J, h, maximize, offset)
 
-from .sparse import solve_sparse as solve_sparse
+from .sparse import SparseModel as SparseModel, solve_sparse as solve_sparse

@@ -44,23 +44,33 @@ def partition(n, i, j, v):
         yield np.asarray(nodes), idx, weights
 
 
-@torch.no_grad()
-def colored(i, j, v, b, r, t, seed, maximize, offset, start, dev):
-    n = len(b)
+def prepare(i, j, v, b, dev):
+    """Color the graph and copy it to a device. ``colored`` never changes it."""
 
     def tensor(a):
         return torch.as_tensor(a, device=dev)
 
     linear = tensor(b.astype(np.float32))
     groups = []
-    for nodes, idx, val in partition(n, i, j, v):
+    for nodes, idx, val in partition(len(b), i, j, v):
         nodes = tensor(nodes)
         groups.append((nodes, tensor(idx), tensor(val), linear[nodes]))
+    edges = (
+        tensor(i.astype(np.int64)),
+        tensor(j.astype(np.int64)),
+        tensor(v.astype(np.float32)),
+    )
+    return linear, groups, edges, float(np.linalg.norm(v) / np.sqrt(2 * len(b)))
+
+
+@torch.no_grad()
+def colored(graph, r, t, seed, maximize, offset, start, dev):
+    linear, groups, (edge_i, edge_j, weights), scale = graph
+    n = len(linear)
     generator = torch.Generator().manual_seed(seed)
     x = torch.randint(2, (r, n), dtype=torch.float32, generator=generator).to(dev)
     noise = torch.rand((t, r, n), generator=generator).to(dev)
     sign = 1 if maximize else -1
-    scale = float(np.linalg.norm(v) / np.sqrt(2 * n))
     best = x.clone()
     high = torch.zeros(r, device=dev)
     score = high.clone()
@@ -84,12 +94,10 @@ def colored(i, j, v, b, r, t, seed, maximize, offset, start, dev):
             score += (gain * accept).sum(-1)
         best = torch.where((score > high)[:, None], x, best)
         high = torch.maximum(score, high)
-    edge_i = tensor(i.astype(np.int64))
-    edge_j = tensor(j.astype(np.int64))
     scores = (
         (best * linear).sum(-1)
-        + (best[:, edge_i] * best[:, edge_j] * tensor(v.astype(np.float32))).sum(-1)
-        + float(offset)
+        + (best[:, edge_i] * best[:, edge_j] * weights).sum(-1)
+        + offset
     )
     scores, order = scores.sort(descending=maximize)
     ans = best[order]

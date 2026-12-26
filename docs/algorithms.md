@@ -60,6 +60,23 @@ result = ti.solve_sparse(pairs.T, values, linear=b)
 
 Pair moves count an edge's interaction exactly once, so summing silently would hide a modeling error in some modes and give wrong gains in others.
 
+### Reusing a sparse model
+
+`solve_sparse` validates the edges and prepares the graph on every call. For restarts, seed sweeps or parameter tuning on one objective, build a `SparseModel` once:
+
+```python
+model = ti.SparseModel((i, j), v, linear=b, maximize=True, offset=0.0)
+results = [model.solve(seed=s, num_replicas=1, sweeps=160) for s in range(100)]
+```
+
+- The constructor takes the objective, including `maximize` and `offset`. `solve` takes the search options with the same defaults as `solve_sparse`. Equal options and seeds give identical results.
+- Inputs are validated and copied by the constructor, so editing the arrays later does not change the model. Build a new model when coefficients change.
+- The first CPU solve builds the CSR lists. The first `colored` solve on each device colors the graph and keeps a copy on that device for the lifetime of the model.
+- `runtime` and `preprocessing_time` of a result cover that `solve` call only, not the constructor.
+- CPU solves only read the model, so several threads may share it.
+
+The saving matters most for short searches on many edges. See [measured times](benchmarks.md#reusing-a-sparse-model).
+
 ### CPU CSR hybrid search (`mode="hybrid"`, default)
 
 Implemented in [`torchising/sparse.c`](../torchising/sparse.c) and wrapped by [`torchising/sparse.py`](../torchising/sparse.py) in FP64:
