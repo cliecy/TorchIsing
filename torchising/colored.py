@@ -91,6 +91,16 @@ def colored(i, j, v, b, r, t, seed, maximize, offset, start, dev):
         + (best[:, edge_i] * best[:, edge_j] * tensor(v.astype(np.float32))).sum(-1)
         + float(offset)
     )
+    if offset:
+        # Preserve colored's FP32 output and ordinary score path. When the
+        # offset cancels the subtotal, sum original terms before rounding.
+        from ._sparse_score import selected_sum
+
+        mass = np.abs(b).sum() + np.abs(v).sum() + abs(float(offset))
+        risk = ~scores.isfinite() | (scores.abs() <= mass / 8)
+        for row in risk.nonzero().flatten().tolist():
+            value = selected_sum(i, j, v, b, best[row].cpu().numpy(), float(offset))
+            scores[row] = value
     scores, order = scores.sort(descending=maximize)
     ans = best[order]
     count = int(counts.sum())

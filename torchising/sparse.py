@@ -7,6 +7,8 @@ from operator import index
 import numpy as np
 import torch
 from . import Result
+from ._sparse_score import corrected
+from .verification import _check_integers
 
 
 @cache
@@ -65,6 +67,10 @@ def solve_sparse(
         raise ValueError(
             "expected positive replicas and sweeps and mode single, pairs, shuffle, hybrid or colored"
         )
+    for a in (linear, values, offset):
+        _check_integers(a)
+    if not np.isfinite(float(offset)):
+        raise ValueError("nonfinite offset")
     b = np.require(linear, dtype=np.float64, requirements=["C", "A"])
     v = np.require(values, dtype=np.float64, requirements=["C", "A"])
     if (
@@ -114,9 +120,13 @@ def solve_sparse(
         *(a.ctypes.data for a in (i, j, v, b, x, e, stats)),
     ):
         raise MemoryError("could not allocate CSR workspace")
+    e = corrected(i, j, v, b, x, e, 0.0)
     order = np.argsort(-e if maximize else e)
+    totals = corrected(i, j, v, b, x, e, float(offset)) if offset else e
+    if offset and len(order) > 1 and (np.diff(e[order]) == 0).any():
+        order = np.lexsort((-totals, -e) if maximize else (totals, e))
     sol = torch.from_numpy(x[order])
-    scores = torch.from_numpy(e[order] + float(offset))
+    scores = torch.from_numpy(totals[order])
     trials = (min(t, 4) - 1) * m * r if mode != "single" else 0
     if stats[2]:
         trials = 0

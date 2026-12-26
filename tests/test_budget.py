@@ -1,3 +1,5 @@
+from importlib.util import find_spec
+
 import numpy as np
 import pytest
 from benchmarks import budget as B
@@ -70,7 +72,9 @@ def test_no_solution(monkeypatch):
     # Building time counts, so the only call returns after the deadline.
     r = go(monkeypatch, [(6, ONE)], [10], build_ms=5)
     assert r["found"] == [] and r["calls"] == [0]
-    assert R.outcome(r, 10) == dict(status="timeout", score=None, overtime=pytest.approx(1))
+    assert R.outcome(r, 10) == dict(
+        status="timeout", score=None, overtime=pytest.approx(1)
+    )
 
 
 def test_never_reaches_target(monkeypatch):
@@ -155,7 +159,11 @@ def test_every_candidate_runs(method):
     B.trial(method, case, B.CANDIDATES[method]["8x40"], [1], 1)  # Import libraries.
     for config in B.CANDIDATES[method].values():
         r = B.trial(method, case, config, [60], 1)
-        assert "error" not in r and r["found"]
+        if method == "hybrid" and not find_spec("torchising._native"):
+            assert "C compiler for sparse CPU support" in r["error"]
+            assert not r.get("found")
+        else:
+            assert "error" not in r and r["found"]
 
 
 def test_new_families():

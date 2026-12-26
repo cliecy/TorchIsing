@@ -7,6 +7,10 @@ setup(
             ["torchising/native.c", "torchising/sparse.c"],
             depends=["torchising/loop.h"],
             optional=True,
-        )
+        ),
+        Extension("torchising._breakout", ["torchising/breakout.cpp", "torchising/elite.cpp"], optional=True),
+        Extension("torchising._structure", ["torchising/structure.cpp"], optional=True),
+        Extension("torchising._flow", ["torchising/flow.cpp"], optional=True),
+        Extension("torchising._opening", ["torchising/opening.cpp"], optional=True),
     ]
 )

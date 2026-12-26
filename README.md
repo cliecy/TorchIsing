@@ -2,7 +2,28 @@
 
 Experimental classical simulated annealing for Ising, QUBO, sparse graphs, and batches of factorization machines. Native CPU (C), Apple Metal (MPS), and NVIDIA CUDA (Triton) kernels operate directly on dense matrices or low-rank factors with no external solver services.
 
-## Install
+[中文快速开始](START-zh.md) · [Solver selection](docs/integration.md)
+
+## Run this checkout
+
+In a fresh environment with Python 3.10+ and a compatible PyTorch build,
+run these commands at the repository root. Native extensions require
+Python headers and C/C++ compilers. The examples also work on CPU without
+extensions and skip unsupported native operations.
+
+```sh
+python -m pip install .
+python -I examples/frontier_start.py
+python -I examples/frontier_tasks.py
+```
+
+The first example checks the returned assignments against the input.
+The second covers black-box optimization, bounds and sparse graphs.
+Automatic routing is opt-in through `torchising.recommend.solve`.
+
+## Install the tagged release
+
+The tag below predates the additional interfaces in this checkout.
 
 Requires Python 3.10+ and PyTorch (with a CUDA build and compatible Triton for the fused CUDA backend, and a C compiler + Python development headers for the native CPU and sparse extensions).
 

@@ -14,7 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "scipy"]
+sparse-gpu = ["scipy", "cupy-cuda12x"]
 
 [project.urls]
 Repository = "https://github.com/cliecy/TorchIsing"
