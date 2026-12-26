@@ -55,3 +55,24 @@ the long walk won 127, tied 17 and lost 6 against the long ramp. Only
 five matrices per family were sampled. These observations are specific to
 that setup and exclude the separate SIMD audit. Count late returns as
 misses. Compilation, transfer and exact fallback may dominate a short run.
+
+## Fixed or changing factor models
+
+Run `python -I examples/factor_updates.py` to check both use cases on CPU.
+These explicit entry points leave the automatic router unchanged.
+
+* For one fixed minimization, [Azimuth](azimuth.md) starts on CPU.
+  [Axis](axis.md) can explore compensating moves on correlated rows.
+  Compare first answers before paying for repeated searches.
+* [Meridian](meridian.md) defaults to a CPU answer followed by CUDA steps.
+  Set `device="cpu"` for the whole run on CPU. Use `first="cuda"` only
+  with a compatible SM80+ GPU and Triton. Include upload and compilation
+  when comparing cold starts with warmed continuation.
+* If only the linear terms change, [Flux](flux.md) can reuse a fixed V.
+  Pass `device="cpu"` for CPU runs. Large jumps can force a full rebuild,
+  and every update still scores and returns a complete solution. Compare
+  solutions on the same updated objective. A previous score no longer applies.
+
+Short deadlines can expire before the first answer. Local search may stagnate
+or miss improvements on nearly dependent factors. See [FM verification](fm_verification.md)
+for exact fallback limits. This checks scores, not global optimality.

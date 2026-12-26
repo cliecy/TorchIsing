@@ -7,10 +7,10 @@ from torchising.low_rank_meridian import PreparedMeridian
 g = torch.Generator().manual_seed(42)
 v = torch.randn(8, 1536, 24, generator=g) / 24**0.5
 w = torch.randn(8, 1536, generator=g)
-job = PreparedMeridian(v, w, seed=42)
+job = PreparedMeridian(v, w, seed=42, device="cpu")
 early = job.step()                      # 纯主机首答
 print(early.best_energy)
-for answer in job.run(3):               # 可选，继续三轮 CUDA
+for answer in job.run(3):               # 在同一设备继续三轮
     print(answer.best_energy, answer.solver_metadata)
 ```
 

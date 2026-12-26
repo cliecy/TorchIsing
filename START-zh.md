@@ -29,3 +29,9 @@ python -I examples/frontier_tasks.py
 在 SM80+ 和匹配的 CUDA PyTorch、Triton 环境加 `--cuda`，可显式试用
 选择性回传、DenseRamp 和 DenseWalk。短时限内第二次改进仍可能输给较强的首解，
 首次编译或近并列精算也可能超时。见[使用条件和反例](docs/integration.md#dense-checkpoints)。
+
+低秩多轮示例 `python -I examples/factor_updates.py` 用 CPU 逐轮代回原式。
+固定目标可选 [Azimuth](docs/azimuth.md)、[Axis](docs/axis.md) 或
+[Meridian](docs/meridian.md)。只改线性项时见 [Flux](docs/flux.md)，
+旧分数不能直接与新目标比较。请分开记录首次准备和后续调用，近并列时
+[分块复核](docs/fm_verification.md) 可能增加耗时或因资源上限报错。
