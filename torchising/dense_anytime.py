@@ -12,8 +12,18 @@ class DenseAnytime:
     """Snapshot one QUBO, or one spin matrix when h is supplied."""
 
     def __init__(
-        self, Q, *, h=None, offset=0.0, maximize=False, device="cuda", stabilize=False
+        self,
+        Q,
+        *,
+        h=None,
+        offset=0.0,
+        maximize=False,
+        device="cuda",
+        stabilize=False,
+        selective=False,
     ):
+        if type(selective) is not bool:
+            raise ValueError("expected boolean selective")
         if type(stabilize) is not bool:
             raise ValueError("expected boolean stabilize")
         if type(maximize) is not bool:
@@ -27,6 +37,7 @@ class DenseAnytime:
         self.model = DenseStream(
             Q, h=h, offset=offset, device=device, maximize=maximize, low_latency=True
         )
+        self.model._exact.selective = selective
         # Sum all constants together, including a cancelling spin trace.
         terms = [bias.item()]
         if h is not None:
@@ -159,9 +170,16 @@ def solve_dense_anytime(
     warm_start=None,
     guard_ms=None,
     stabilize=False,
+    selective=False,
 ):
     """Return a lazy iterator. The first next() includes preparation."""
     problem = DenseAnytime(
-        Q, h=h, offset=offset, maximize=maximize, device=device, stabilize=stabilize
+        Q,
+        h=h,
+        offset=offset,
+        maximize=maximize,
+        device=device,
+        stabilize=stabilize,
+        selective=selective,
     )
     yield from problem.run(seed=seed, warm_start=warm_start, guard_ms=guard_ms)

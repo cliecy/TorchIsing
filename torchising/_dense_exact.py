@@ -113,6 +113,8 @@ class ScreenedDense:
         self._rounded_bias = diagonal is not None and self.constant != self.bias
         self.exact = None
         self.promotions = 0
+        self.selective = False
+        self.isolated = 0
         self._last = {}
         n = len(matrix)
         self.row_mass = row_mass
@@ -131,6 +133,28 @@ class ScreenedDense:
             scores.add_((y * self.field).sum(1))
         valid = ((y == 1) | (y == (-1 if spin else 0))).all()
         scores = scores.masked_fill(~valid, float("nan")).tolist()
+        if self.selective and not self.force and all(map(math.isfinite, scores)):
+            # Only discard rows when one score interval is isolated. Equal
+            # strings (including zero-field reversals) cannot be isolated
+            # from each other within the screen's error envelope.
+            choose = max if maximize else min
+            values = scores.copy() if prior is None else [float(prior[1]), *scores]
+            key = choose(values)
+            idx = values.index(key)
+            values.pop(idx)
+            if (not values or abs(key - choose(values)) > 4 * self.radius) and min(
+                abs(key), abs(key + self.bias)
+            ) > self.small:
+                if prior is not None and idx == 0:
+                    bits, key = prior[0].clone(), prior[1]
+                else:
+                    bits = candidates[idx - int(prior is not None)].to(
+                        device="cpu", dtype=torch.int8, copy=True
+                    )
+                if candidates.is_cuda:
+                    torch.cuda.synchronize(candidates.device)
+                self.isolated += 1
+                return bits, key
         x = candidates.to(device="cpu", dtype=torch.int8)
         if candidates.is_cuda:
             torch.cuda.synchronize(candidates.device)

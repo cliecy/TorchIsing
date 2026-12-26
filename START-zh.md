@@ -24,3 +24,8 @@ python -I examples/frontier_tasks.py
 启发式不保证最优。预算控制搜索投入，不能保证准时。比较时计入构建、同步与原式验分，超时另记。病态输入及近并列请独立高精度复核。
 
 原生扩展需要 Python 开发头和 C/C++ 编译器。缺少扩展时部分搜索回退，原生稀疏续算和带边流求解不可用。CUDA 另需匹配驱动和 PyTorch，部分算法要求 Triton 和 SM80+。CUDA 12 稀疏 GPU 可选依赖用 `python -m pip install '.[sparse-gpu]'`。详见[选型说明](docs/integration.md)。
+
+稠密续算示例 `python -I examples/dense_checkpoints.py` 会在 CPU 上按原式验分。
+在 SM80+ 和匹配的 CUDA PyTorch、Triton 环境加 `--cuda`，可显式试用
+选择性回传、DenseRamp 和 DenseWalk。短时限内第二次改进仍可能输给较强的首解，
+首次编译或近并列精算也可能超时。见[使用条件和反例](docs/integration.md#dense-checkpoints)。

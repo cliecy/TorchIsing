@@ -28,3 +28,30 @@ scales warrant independent checks on the original coefficients.
 The existing sparse APIs keep their signatures. Unsafe integer conversions
 and nonfinite offsets can now raise errors. Correcting cancellation can
 change reported totals and the order of close candidates.
+
+## Dense checkpoints
+
+Run `python -I examples/dense_checkpoints.py` after installing this checkout.
+It verifies a CPU solution against the original asymmetric QUBO and offset.
+Add `--cuda` for all three explicit CUDA paths on SM80+ with compatible
+PyTorch and Triton. Use a single square matrix with 1 to 8192 rows.
+Omit `h` for binary variables. Supply it for spins, even for a zero field.
+
+* To reduce host transfers, set `selective=True` on DenseAnytime or
+  solve_dense_anytime. The default is false. Every candidate is still
+  scored in FP64. Only a safely separated winner can take the shortcut.
+  Ambiguity or cancellation keeps the existing fallback, which can score
+  finalists exactly using the represented coefficients.
+* For one strong first result try [DenseRamp](dense_ramp.md) with
+  `short=False`. To continue with local flips try [DenseWalk](dense_walk.md).
+  Use their `checkpoints` methods to access these schedules. Calling
+  inherited `run` does not select the walk.
+
+A second improvement need not beat a stronger first answer. In a warmed RTX 5090
+development comparison with independent CPU verification, no method
+delivered by 5 ms. At 20 ms a prepared middle walk improved its own
+incumbent in all 150 pairs but lost to the long ramp in 149. At 50 ms
+the long walk won 127, tied 17 and lost 6 against the long ramp. Only
+five matrices per family were sampled. These observations are specific to
+that setup and exclude the separate SIMD audit. Count late returns as
+misses. Compilation, transfer and exact fallback may dominate a short run.
