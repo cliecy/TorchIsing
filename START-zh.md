@@ -35,3 +35,10 @@ python -I examples/frontier_tasks.py
 [Meridian](docs/meridian.md)。只改线性项时见 [Flux](docs/flux.md)，
 旧分数不能直接与新目标比较。请分开记录首次准备和后续调用，近并列时
 [分块复核](docs/fm_verification.md) 可能增加耗时或因资源上限报错。
+
+有符号 Max-Cut 按每条跨边的原始权重计分。已编译可选 C++ 扩展时，运行
+`python -I examples/sprint_cut.py` 验证 [SprintCut](docs/cut_sprint.md) 的路径首答。
+长时搜索可用 [IslandCut](docs/cut_islands.md)，运行
+`python -I examples/island_cut.py --cuda`，需要 CUDA 和 CuPy。
+独立 [整数割工具](tools/forest/README.md) 需另编译，提供增量更新和双亲重组。
+重组保证不劣于两个亲本，不保证整图全局最优。

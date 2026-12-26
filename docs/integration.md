@@ -76,3 +76,17 @@ These explicit entry points leave the automatic router unchanged.
 Short deadlines can expire before the first answer. Local search may stagnate
 or miss improvements on nearly dependent factors. See [FM verification](fm_verification.md)
 for exact fallback limits. This checks scores, not global optimality.
+
+## Signed graph cuts
+
+[SprintCut](cut_sprint.md) can return a CPU opening before initializing
+CUDA. Its CPU-only mode requires the optional native path solver and a
+supported graph. For longer CUDA runs [IslandCut](cut_islands.md) maintains
+a population across calls. Both maximize the original sum of crossing edge
+weights. Measure construction, synchronization and edge-by-edge verification
+before the cutoff. Keep late answers separate from timely results.
+
+The [standalone integer tool](../tools/forest/README.md) uses an explicit
+Linux C++17 build outside the Python package. Choose Chain for incremental
+annealing or CutChain for optional two-parent fusion. The minimum cut
+optimizes a lower bound on improvement, not the original global objective.
