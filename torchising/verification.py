@@ -1,10 +1,12 @@
 """Independent raw-objective verification. No solver transforms or cached fields."""
 
-from typing import NamedTuple
 import math
+from typing import NamedTuple
 
 import numpy as np
 import torch
+
+from ._fm_exact import scores as _exact_factor_scores
 
 
 class Ranking(NamedTuple):
@@ -78,71 +80,6 @@ def _split_spin(matrix):
     return clean, a.new_tensor(trace).reshape(a.shape[:-2])
 
 
-def _exact_factor_scores(v, w, bits, *, best_only=None, winners=None, constant=None):
-    """High dynamic range fallback. Integer prefixes count each pair once.
-
-    Scale binary64 inputs by a common power of two. Products and additions
-    then use Python integers until the final conversion. No Gram matrix.
-    """
-    b, r, n = bits.shape
-    if b * r * n * v.size(-1) > 8_000_000:
-        raise ValueError("extreme-scale FM exceeds exact verification workspace")
-    result = []
-    try:
-        for row in range(b):
-            factors = v[row].tolist()
-            costs = w[row].tolist() if w is not None else [0.0] * n
-            scale = max(t.as_integer_ratio()[1] for a in factors for t in a)
-            scale = max(scale, max(t.as_integer_ratio()[1] for t in costs))
-
-            bias = 0 if constant is None else constant
-            scale = max(scale, bias.as_integer_ratio()[1])
-
-            def scaled(t):
-                num, den = t.as_integer_ratio()
-                return num * (scale // den)
-
-            f = [[scaled(t) for t in a] for a in factors]
-            linear = [scaled(t) * scale for t in costs]
-            values = []
-            keys = []
-            seen = {}
-            collisions = set()
-            for x in bits[row].tolist():
-                prefix = [0] * len(f[0])
-                score = scaled(bias) * scale
-                for i, take in enumerate(x):
-                    if take:
-                        score += linear[i]
-                        for j, t in enumerate(f[i]):
-                            score += prefix[j] * t
-                            prefix[j] += t
-                value = score / (scale * scale)
-                if score and value == 0:
-                    raise ValueError("FM score underflow")
-                if seen.setdefault(value, score) != score:
-                    collisions.add(value)
-                keys.append(score)
-                values.append(value)
-            if (
-                constant is None
-                and collisions
-                and (
-                    best_only is None
-                    or (max if best_only else min)(values) in collisions
-                )
-            ):
-                if winners is None or best_only is None:
-                    raise ValueError("distinct FM scores indistinguishable in FP64")
-                winners[row] = (max if best_only else min)(
-                    range(r), key=keys.__getitem__
-                )
-            result.append(values)
-    except OverflowError as exc:
-        raise ValueError("FM score outside FP64 range") from exc
-    return torch.tensor(result, device=bits.device, dtype=torch.float64)
-
-
 def _offset_scores(v, w, bits, raw, bias):
     """Add FM constants after ranking, with one rounding for severe cancellation."""
     result = raw + bias
@@ -164,22 +101,14 @@ def _offset_scores(v, w, bits, raw, bias):
     costs = None if w is None else original(w).expand(b, n)
     masks = risk.reshape(b, r)
     offsets = bias.expand_as(raw).reshape(b, r)
-    remaining = 8_000_000
-    for i in masks.any(1).nonzero().flatten().tolist():
-        mask = masks[i]
-        unique, inverse = torch.unique(pool[i, mask], dim=0, return_inverse=True)
-        remaining -= unique.numel() * factors.size(-1)
-        if remaining < 0:
-            raise ValueError(
-                "FM offset cancellation exceeds exact verification workspace"
-            )
-        exact = _exact_factor_scores(
-            factors[i : i + 1],
-            None if costs is None else costs[i : i + 1],
-            unique[None],
-            constant=offsets[i, 0].item(),
-        )
-        result.reshape(b, r)[i, mask] = exact[0, inverse]
+    _exact_factor_scores(
+        factors,
+        costs,
+        pool,
+        constant=offsets[:, 0],
+        suspect=masks,
+        out=result.reshape(b, r),
+    )
     return result
 
 
@@ -204,7 +133,7 @@ def _extreme(v, w):
 
 def _guard_scores(v, w, bits, scores, partials=None, *, best_only=None, winners=None):
     """Screen cancellation and adjacent gaps before ranking, excluding offsets."""
-    b, n, k = v.shape
+    _, n, k = v.shape
     # Absolute sum over all pair products is at most half the squared
     # column L1 norms. Account for prefix and reduction depths separately.
     f = v.to(bits.device, dtype=torch.float64 if not v.is_floating_point() else v.dtype)
@@ -254,40 +183,19 @@ def _guard_scores(v, w, bits, scores, partials=None, *, best_only=None, winners=
             suspect[i, left] = True
             suspect[i, right] = True
     if suspect.any():
-        remaining = 8_000_000
+        # An empty or singleton bit string has no pair products.
         for i in suspect.any(1).nonzero().flatten().tolist():
-            # Empty and singleton bit strings have no pair products.
             if (bits[i, suspect[i]].sum(1) <= 1).all():
-                continue
-            # Sorting can place only one copy next to a distinct competitor.
-            # Score each suspect bit string once and update every copy.
-            unique, inverse = torch.unique(bits[i], dim=0, return_inverse=True)
-            chosen = inverse[suspect[i]].unique()
-            pool = unique[chosen]
-            used = pool.any(0).bool()
-            count = int(used.sum())
-            if count * len(pool) * k > remaining:
-                raise ValueError(
-                    "ambiguous FM scores exceed exact verification workspace"
-                )
-            remaining -= count * len(pool) * k
-            values = scores.new_zeros(len(unique))
-            exact = {}
-            if count:
-                values[chosen] = _exact_factor_scores(
-                    v[i : i + 1, used.to(v.device)],
-                    None if w is None else w[i : i + 1, used.to(w.device)],
-                    pool[None, :, used],
-                    best_only=best_only,
-                    winners=exact if winners is not None else None,
-                )[0]
-            mask = torch.isin(inverse, chosen)
-            scores[i, mask] = values[inverse[mask]]
-            if exact:
-                winner = chosen[exact[0]]
-                top = scores[i].max() if best_only else scores[i].min()
-                if values[winner] == top:
-                    winners[i] = int((inverse == winner).nonzero()[0, 0])
+                suspect[i] = False
+        _exact_factor_scores(
+            v,
+            w,
+            bits,
+            best_only=best_only,
+            winners=winners,
+            suspect=suspect,
+            out=scores,
+        )
     return scores
 
 
