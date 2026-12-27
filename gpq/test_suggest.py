@@ -2,10 +2,11 @@
 
 from itertools import product
 import numpy as np
-from .suggest import coefficients, fit, kernel, propose, qubo, pair_gain
 
 
 def main():
+    from .suggest import coefficients, fit, kernel, propose, qubo, pair_gain
+
     rng = np.random.default_rng(10202)
     for n in (3, 5, 9):
         all_x = np.array(list(product([0, 1], repeat=n)))
