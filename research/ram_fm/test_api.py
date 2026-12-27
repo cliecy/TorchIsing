@@ -83,3 +83,59 @@ def test_near_collinear_and_strides():
     value, bits = solve(v, w, seed=27)
     assert value <= _run(v, w, 27, 0.0, 3)[0]
     assert math.isclose(value, audit(v, w, bits), rel_tol=1e-11, abs_tol=1e-9)
+
+
+def test_layout_alias_and_pair_oracle():
+    # One byte of padding forces an unaligned FP32 buffer. The field aliases V.
+    v = np.ndarray((23, 16), "f", buffer=bytearray(23 * 16 * 4 + 1), offset=1)
+    v[:] = (np.arange(v.size).reshape(v.shape) % 13 - 6) / 8
+    v.flags.writeable = False
+    for a in (v, v[::-1, ::-1], np.broadcast_to(v[:1], v.shape), np.asfortranarray(v)):
+        w = a[:, 1]
+        before = a.copy()
+        value, x = solve(a, w, offset=-0.125)
+        assert x.flags.owndata and not np.shares_memory(a, x)
+        assert np.array_equal(a, before)
+        selected = np.flatnonzero(x)
+        expected = -0.125 + sum(float(w[i]) for i in selected)
+        expected += sum(float(a[i, k]) * float(a[j, k])
+                        for i in selected for j in selected if i < j
+                        for k in range(a.shape[1]))
+        assert value == expected
+
+
+def test_view_limits_before_copy(monkeypatch):
+    from . import api
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("unsafe view reached copy or kernel")
+
+    monkeypatch.setattr(api, "_kernel", unexpected)
+    monkeypatch.setattr(np, "require", unexpected)
+    a = np.ones(1, "f")
+    for stride in (4, -4, 2**62):
+        bad = np.lib.stride_tricks.as_strided(a, shape=(3,), strides=(stride,))
+        with pytest.raises(ValueError, match="backing"):
+            solve(bad[:, None], np.ones(3, "f"))
+        with pytest.raises(ValueError, match="backing"):
+            solve(np.ones((3, 1), "f"), bad)
+    empty = np.empty(0, "f")
+    forged = np.lib.stride_tricks.as_strided(empty, shape=(1, 1), strides=(0, 0))
+    with pytest.raises(ValueError, match="backing"):
+        solve(forged, a)
+    for n in (0, 1048577):
+        with pytest.raises(ValueError, match="shape"):
+            solve(np.broadcast_to(a, (n, 1)), np.broadcast_to(a, (n,)))
+
+
+def test_norm_and_unselected_invalid():
+    v = np.zeros((3, 2), "f")
+    w = np.ones(3, "f")
+    for pair in [(1024, 2**-20), (1024, 2**-149), (0, np.inf), (np.nan, 0)]:
+        v[-1] = pair
+        with pytest.raises(ValueError):
+            solve(v, w)
+    v.fill(0)
+    w[-1] = np.nan
+    with pytest.raises(ValueError):
+        solve(v, w)
