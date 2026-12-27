@@ -91,7 +91,12 @@ class DenseStream:
 
         def prepare_exact(total):
             diagonal = raw.diagonal() if raw is not a else None
-            return ScreenedDense(a, field, bias, total, diagonal, row_mass)
+            screen = ScreenedDense(a, field, bias, total, diagonal, row_mass)
+            # Only independent tensor snapshots have the ownership guarantee.
+            screen.owned = isinstance(Q, torch.Tensor) and (
+                h is None or isinstance(h, torch.Tensor)
+            )
+            return screen
 
         if low_latency:
             # Avoid full-size abs, square and division temporaries. Use

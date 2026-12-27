@@ -128,6 +128,8 @@ class ScreenedDense:
         self.selective = False
         self.isolated = 0
         self._last = {}
+        self.owned = False
+        self._snapshot_keys = None
         n = len(matrix)
         self.row_mass = row_mass
         self.relative = 16 * n * math.ulp(1.0)
@@ -226,7 +228,17 @@ class ScreenedDense:
         # Only cache promoted keys, never approximate scores or incumbents.
         # Keep at most one shortlist. Re-evaluate ties in current order.
         ids = [identity(bits.numpy()) for bits in near]
-        values = self._last.copy()
+        stamp = None
+        if self.owned:
+            stamp = self._stamp()
+            saved = self._snapshot_keys
+            values = (
+                saved[1].copy()
+                if stamp is not None and saved and stamp == saved[0]
+                else {}
+            )
+        else:
+            values = self._last.copy()
         missing = [i for i, name in enumerate(ids) if name not in values]
         on_grid = False
         if missing:
@@ -251,16 +263,42 @@ class ScreenedDense:
                 if active is None and len(self.matrix) >= 256 and not small_native:
                     from ._dense_residual import score
 
-                    integers = score(self.matrix, self.field, pool)
+                    integers = score(self.matrix, self.field, pool, split_terms=True)
                 if integers is None:
                     _, integers = self.exact._score(pool, active)
                 else:
                     self.residuals += 1
                     on_grid = True
             values.update((ids[i], v) for i, v in zip(missing, integers))
-        self._last = {} if on_grid else {name: values[name] for name in ids[:128]}
+        if self.owned:
+            if stamp is not None and stamp == self._stamp():
+                self._snapshot_keys = (
+                    stamp,
+                    {name: values[name] for name in ids[:128]},
+                )
+        else:
+            self._last = {} if on_grid else {name: values[name] for name in ids[:128]}
         idx = choose(range(len(ids)), key=lambda i: values[ids[i]])
         return near[idx].clone(), Fraction(values[ids[idx]], _UNIT)
+
+    def _stamp(self):
+        import threading
+
+        tensors = (self.matrix,) if self.field is None else (self.matrix, self.field)
+        if any(t.is_inference() for t in tensors):
+            return None
+        device = self.matrix.device
+        stream = (
+            torch.cuda.current_stream(device).cuda_stream
+            if device.type == "cuda"
+            else None
+        )
+        return (
+            threading.get_ident(),
+            device,
+            stream,
+            tuple((id(t), t.data_ptr(), t._version) for t in tensors),
+        )
 
     def value(self, key):
         try:

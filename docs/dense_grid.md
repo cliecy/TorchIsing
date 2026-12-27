@@ -2,8 +2,8 @@
 
 No API change. The dense screen only runs this check when a promotion
 would otherwise call the integer scorer. It retains the order and unbiased
-comparison, including prior precedence. Neither the certificate nor its
-derived keys are cached. As before, a prepared snapshot and the prior
+comparison, including prior precedence. The certificate is never cached. Owned snapshots may reuse up to
+128 exact keys from one shortlist. As before, a prepared snapshot and the prior
 belong to one immutable problem. Never mutate solver internals.
 
 For n binary or spin variables, at most C=n²+n entries (n² without a
@@ -48,7 +48,7 @@ subnormals. This matters for power-of-two n, especially 8192.
 
 ## Sparse exceptions on promoted pools
 
-If the whole grid fails, a second, lazy check can mask up to 64 directed
+The joint helper retains its original default. If the whole grid fails, a second, lazy check can mask up to 64 directed
 entries across matrix and field. It tries pools of at most 128 finalists
 for n >= 256, excluding active-row scoring and small native CPU pools
 (fewer than four). Sampling only proposes a scale. Every on-grid term is
@@ -66,3 +66,5 @@ first-use device operations and failed grid checks in end-to-end latency.
 A failed check can add work. To exercise CPU paths from an installed
 wheel, run `python -I -m pytest --import-mode=importlib tests/test_dense_residual.py`
 and `python -I examples/dense_checkpoints.py` from the checkout.
+
+For the prepared scorer, see [split field and snapshot limits](dense_residual.md#split-linear-term-and-prepared-snapshots).
