@@ -9,7 +9,7 @@ solver defaults are unchanged. This is a source branch, not a GitHub
 Release. Use the named branch once available. A plain clone selects the
 default branch. For the older stable code see [v0.4.0](#install-the-tagged-release).
 
-[中文快速开始](START-zh.md) · [Solver selection](docs/integration.md) · [Paired checks](docs/paired.md) · [Source tools](docs/source-tools.md)
+[中文快速开始](START-zh.md) · [Solver selection](docs/integration.md) · [Paired checks](docs/paired.md) · [Synthetic results](docs/paired_results.md) · [Source tools](docs/source-tools.md)
 
 **Choose a starting point**
 

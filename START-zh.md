@@ -8,7 +8,7 @@
 求解单个问题从下方 CPU 检查开始。复用、判证、黑盒任务见[选型](docs/integration.md)。
 运行脚本请先[获取源码](#从源码安装并运行示例)，再看[示例索引](examples/README.md)。
 
-[选型](docs/integration.md) · [合成与自备图配对](docs/paired.md) · [独立源码工具](docs/source-tools.md) · [外部积分器诊断](sbcheck/README.md)
+[选型](docs/integration.md) · [合成与自备图配对](docs/paired.md) · [合成结果与复测](docs/paired_results.md) · [独立源码工具](docs/source-tools.md) · [外部积分器诊断](sbcheck/README.md)
 
 ## 先跑一次 CPU
 

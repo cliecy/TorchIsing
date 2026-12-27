@@ -1,5 +1,7 @@
 # Paired synthetic checks · 合成配对自验
 
+[Synthetic results and replay commands · 合成结果与复测](paired_results.md)
+
 Run from a source checkout after installing a regular wheel into a fresh
 environment. The driver uses the installed package (`-I`). No datasets,
 network calls or external optimizers are needed after installation.
