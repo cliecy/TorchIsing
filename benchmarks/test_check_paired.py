@@ -104,3 +104,26 @@ class Archive(unittest.TestCase):
         for calls in (3, 1108, 99999):
             with self.assertRaises(ValueError):
                 verify([rows[0], *(r | dict(source_calls=calls) for r in rows[1:])])
+
+    def test_layout_streams(self):
+        args = ["layout", "--device", "cpu", "--seed", "47", "--save-bits"]
+        with patch.object(paired, "train_guarded_layout", wraps=paired.train_guarded_layout) as train:
+            current = driver(*args)
+        seed = train.call_args.kwargs["seed"]
+        self.assertEqual(seed.spawn_key, (2,))
+        expected = np.random.SeedSequence(47).spawn(3)[2]
+        np.testing.assert_array_equal(np.random.default_rng(seed).random(64),
+                                      np.random.default_rng(expected).random(64))
+        self.assertEqual(verify(current), {"ok": 2})
+        self.assertEqual(current[0]["layout_stream"], "mask-child-2")
+        self.assertEqual(current[1]["generator"], "layout-v2")
+        with patch.object(paired, "_layout_training_seed", lambda s: s):
+            old = driver(*args)
+        del old[0]["layout_stream"]
+        for r in old[1:]:
+            r["generator"] = "layout"
+        self.assertEqual(verify(old), {"ok": 2})
+        for bad in ([old[0], *current[1:]], [current[0], *old[1:]],
+                    [current[0] | {"layout_stream": "unknown"}, *current[1:]]):
+            with self.assertRaises(ValueError):
+                verify(bad)

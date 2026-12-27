@@ -125,6 +125,11 @@ def factor(rng, seed, device, info):
     return tuple(methods), run
 
 
+def _layout_training_seed(seed):
+    # Demand uses the parent. The paired optimizers already use children 0 and 1.
+    return np.random.SeedSequence(seed, spawn_key=(2,))
+
+
 def layout(rng, seed, device, info):
     coords = np.indices((4, 4)).reshape(2, -1).T
     kernel = np.exp(-((coords[:, None] - coords)**2).sum(2) / 2)
@@ -135,8 +140,10 @@ def layout(rng, seed, device, info):
     sources = [field(rng.uniform(.85, 1.15, 16)) for _ in range(3)]
     demand = rng.uniform(.85, 1.15, 16)
     target = field(demand)
+    training_seed = _layout_training_seed(seed)
+    info["generator"] = "layout-v2"
     start = perf_counter()
-    prior, calls = train_guarded_layout(sources, 4, random_masks=128, seed=seed)
+    prior, calls = train_guarded_layout(sources, 4, random_masks=128, seed=training_seed)
     info.update(source_calls=calls, training_ms=1000*(perf_counter()-start))
 
     def run(name):
@@ -257,6 +264,8 @@ def main():
     if not native and args.case == "dense" and not gpu:
         print("Native modules missing, check the reported CPU backend", file=sys.stderr)
     archive = {"bits_format": "synthetic-v1"} if capture else {}
+    if args.case == "layout":
+        archive["layout_stream"] = "mask-child-2"
     print(json.dumps(dict(kind="environment", **vars(args), **archive, python=platform.python_version(),
                           arch=platform.machine(), torch=torch.__version__, numpy=np.__version__,
                           torchising=version("torchising"), threads=torch.get_num_threads(),

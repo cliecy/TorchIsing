@@ -102,6 +102,10 @@ def check(stream):
     n, arms = {"cut": (256, ("elite", "sparse_plus")), "layout": (16, ("beam", "guard")),
                "dense": (512, ("plus", "anytime") if gpu else ("short", "long")),
                "factor": (2048, ("flux", "edge")), "weak": (8192, ("flux", "edge"))}[generator]
+    row_generator = generator
+    if "layout_stream" in e:
+        require(case == "layout" and e["layout_stream"] == "mask-child-2", "layout stream")
+        row_generator = "layout-v2"
     start, pairs, limit, target = (e[k] for k in ("seed", "pairs", "ms", "target"))
     require(e["maximize"] is maximize and type(start) is type(pairs) is int
             and start >= 0 and pairs > 0 and start+pairs <= 2**63
@@ -125,7 +129,7 @@ def check(stream):
                 "kind", "seed", "method", "order", "first_pair", "status", "reason"
             } and r["reason"] == "previous device error", "expected not_run")
             continue
-        require(status != "not_run" and r["generator"] == generator, "generator")
+        require(status != "not_run" and r["generator"] == row_generator, "generator")
         check_diagnostics(r, gpu)
         if case == "layout":
             if "target_calls" in r:

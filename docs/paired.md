@@ -183,3 +183,22 @@ to both data and claims. Preserve the original log and a trusted digest.
 复制、回传、验分与同步计时，打包和写文件在计时外。每对布局训练仍只计一次。
 复核器不调用求解器，不能用同种子重跑代替旧记录中缺失的位串。通过只说明
 记录内部一致，仍须检查失败、超时和未运行计数。
+
+### Layout random streams
+
+For pair seed `s`, draw the three source demands and then the target demand
+from `default_rng(s)` as before. Both arms share training. The new
+`layout_stream="mask-child-2"` header and `generator="layout-v2"` rows use
+`default_rng(SeedSequence(s, spawn_key=(2,)))` for random training masks.
+The optimizers keep their existing children 0 and 1 and paired starts.
+This also applies without bit capture. Commands and bit encoding are unchanged.
+
+Legacy layout logs omit the stream field and use `generator="layout"`.
+Their mask generator restarted `default_rng(s)`, reusing draws from the
+demand sequence, including target draws 49–64. Keep those results separate.
+The checker accepts both conventions and rejects mismatched labels. It
+recomputes the unchanged target on the saved bits and cannot authenticate
+which training process produced them.
+
+布局新版只更换训练掩码随机流，需求和目标不变。旧记录仍可验分，
+但旧训练掩码与目标需求共用随机数，不能合并两版结果。
