@@ -6,7 +6,7 @@ import numpy as np
 
 from examples import qubo_blocks
 from tools.cube import exact
-from torchising.cut_blocks import BlockLimit, CutProof
+from torchising.cut_blocks import BlockLimit, CutProof, _blocks, _problem
 
 
 @dataclass(frozen=True)
@@ -39,16 +39,26 @@ def _input(indices, values, linear, maximize, offset):
     }
 
 
+def _check_cube_blocks(data):
+    # A small graph fits automatically. Otherwise check every reduced block
+    # before loading native code, even if the oversized block is last.
+    if len(data["linear"]) + 1 <= 30:
+        return
+    args, *_ = qubo_blocks._reduce(**data)
+    _, edges, _, _ = _problem(**args)
+    for block in _blocks(edges):
+        if len({v for edge in block for v in edge}) > 30:
+            raise BlockLimit("cube requires at most 30 vertices per reduced block")
+
+
 def solve(indices, values, *, linear, maximize=False, offset=0):
     """Return a verified integer Answer. A refusal never returns an incumbent."""
     data = _input(indices, values, linear, maximize, offset)
     try:
         proof = qubo_blocks.solve_qubo(**data)
-    except BlockLimit as reason:
-        if len(data["linear"]) > 29:
-            raise BlockLimit(
-                f"blocks: {reason}; cube requires at most 29 variables"
-            ) from reason
+    except BlockLimit:
+        _check_cube_blocks(data)
+        # Submit the entire instance once so all blocks share one budget.
         proof = exact.solve_qubo(**data)
         route, engine = "cube", exact
     else:
@@ -66,13 +76,14 @@ def verify(answer, indices, values, *, linear, maximize=False, offset=0):
         or type(answer.value) is not int
     ):
         raise ValueError("invalid answer")
+    data = _input(indices, values, linear, maximize, offset)
     if answer.route == "blocks":
         engine = qubo_blocks
-    elif answer.route == "cube" and len(linear) <= 29:
+    elif answer.route == "cube":
+        _check_cube_blocks(data)
         engine = exact
     else:
         raise ValueError("invalid route")
-    data = _input(indices, values, linear, maximize, offset)
     value, bits = engine.verify_qubo(answer.proof, **data)
     if bits != answer.bits or value != answer.value:
         raise ValueError("inconsistent solution")

@@ -75,7 +75,7 @@ def test_only_planning_limits_trigger_fallback(monkeypatch):
         pytest.fail("unexpected retry")
 
     monkeypatch.setattr(qp.exact, "solve_qubo", wrong_route)
-    with pytest.raises(BlockLimit, match="29"):
+    with pytest.raises(BlockLimit, match="30 vertices"):
         qp.solve(**dense(30))
     d = dense(3)
     for change in [
@@ -145,3 +145,104 @@ def test_mass_boundary(sign):
         qp.solve(**q, offset=1)
     with pytest.raises(ValueError):
         qp.verify(replace(a, proof=b"untrusted"), **q)
+
+
+def squares(*sizes, isolates=0):
+    # Disjoint squared counts share the anchor after reduction.
+    edges = []
+    n = 0
+    for size in sizes:
+        edges.extend(combinations(range(n, n + size), 2))
+        n += size
+    return dict(indices=tuple(zip(*edges)), values=[2] * len(edges),
+                linear=[1] * n + [0] * isolates, offset=-17)
+
+
+def test_oversized_later_block(monkeypatch):
+    def unexpected():
+        pytest.fail("loaded native code before checking all blocks")
+
+    monkeypatch.setattr(qp.exact, "_lib", unexpected)
+    q = squares(1, 30)
+    with pytest.raises(BlockLimit, match="30 vertices"):
+        qp.solve(**q)
+    forged = qp.Answer("cube", bytes(31), -17, qp.exact.Proof(bytes(32), 0, b"", ""))
+    with pytest.raises(BlockLimit, match="30 vertices"):
+        qp.verify(forged, **q)
+
+
+def test_reduced_block_limits_and_replay(monkeypatch):
+    q = squares(21, 29, 1, isolates=2)
+    if not Path(qp.exact.__file__).with_name("core.so").exists():
+        with pytest.raises(OSError):
+            qp.solve(**q)
+        return
+    for maximize in (False, True):
+        q["maximize"] = maximize
+        a = qp.solve(**q)
+        assert a.route == "cube"
+        value, bits = qp.verify(a, **q)
+        assert bits[:51] == bytes([maximize]) * 51
+        assert value == (-17 + 21**2 + 29**2 + 1 if maximize else -17)
+        with pytest.raises(ValueError):
+            qp.verify(a, **dict(q, maximize=not maximize))
+        # A cancelling pair between groups does not merge the blocks.
+        i, j = q["indices"]
+        joined = dict(q, indices=(i + (0, 21), j + (21, 0)),
+                      values=q["values"] + [1, -1])
+        assert qp.solve(**joined).value == value
+        joined["values"][-1] = 1
+        with pytest.raises(BlockLimit):
+            qp.verify(a, **joined)
+        with pytest.raises(BlockLimit):
+            qp.solve(**joined)
+
+    args, *_ = qp.qubo_blocks._reduce(**q)
+    _, _, digest, _ = qp.exact._problem(**args)
+    p = a.proof
+    for tree in (p.tree[:-1], p.tree + b"x", bytes(qp.exact.MAX_TREE + 1)):
+        binding = qp.exact._binding(digest, p.bits, p.value, tree)
+        bad = replace(p, tree=tree, binding=binding)
+        with pytest.raises(ValueError):
+            qp.verify(replace(a, proof=bad), **q)
+
+    # Restrict the whole proof to the first frame. No per-block reset.
+    first = 4 + int.from_bytes(p.tree[:4], "little")
+    with monkeypatch.context() as m:
+        m.setattr(qp.exact, "MAX_TREE", first)
+        with pytest.raises(BlockLimit):
+            qp.solve(**q)
+        with pytest.raises(ValueError):
+            qp.verify(a, **q)
+    monkeypatch.setattr(qp.exact, "MAX_WORK", 1)
+    with pytest.raises(ValueError):
+        qp.verify(a, **q)
+
+
+def test_global_limits_no_retry(monkeypatch):
+    def unexpected(**kwargs):
+        pytest.fail("invalid input reached cube")
+
+    monkeypatch.setattr(qp.exact, "solve_qubo", unexpected)
+    q = squares(21, 21)
+    for bad in (dict(linear=[1] * 2048), dict(offset=2**48),
+                dict(values=[2**100] * len(q["values"])),
+                dict(indices=([0] * 20000, [1] * 20000), values=[1] * 20000)):
+        with pytest.raises(ValueError):
+            qp.solve(**(q | bad))
+
+
+def test_shared_work_budget(monkeypatch):
+    if not Path(qp.exact.__file__).with_name("core.so").exists():
+        with pytest.raises(OSError):
+            qp.exact.solve(2, ([0], [1]), [-1])
+        return
+    # Two negative bridges each close at the root, spending one node each.
+    args = (3, ([0, 1], [1, 2]), [-1, -1])
+    with pytest.raises(BlockLimit):
+        qp.exact.solve(*args, limit=1)
+    proof = qp.exact.solve(*args, limit=2)
+    assert qp.exact.verify(proof, *args) == 0
+    monkeypatch.setattr(qp.exact, "MAX_WORK", 1)
+    with pytest.raises(ValueError):
+        qp.exact.verify(proof, *args)
