@@ -50,3 +50,34 @@ See [existing benchmark protocols](reproducing.md) for full suites and
 [external integrator diagnostics](../sbcheck/README.md) for an optional
 numerical health check. The latter uses a separate environment and does
 not measure relative performance.
+
+## Local signed cut / 自备整数图
+
+Use a trusted local NPZ file. No download, pickle or graph name is required.
+The adapter accepts an integer scalar `n` (1–1,000,000) and equal-length
+integer vectors `i, j, w` (1–2,000,000 edges). Use zero-based endpoints,
+one row per undirected pair, no loops, and total absolute weight ≤ 2⁵¹.
+The cut score is the sum of weights across different bits. The driver
+converts each edge to w(xᵢ+xⱼ−2xᵢxⱼ) inside each timed call, then checks
+the returned bits on the original edges. File loading is outside the timer.
+
+```sh
+python -c "import numpy as np; np.savez('tiny.npz', n=4, i=[0,1,2,3], j=[1,2,3,0], w=[3,-2,1,4])"
+python -I benchmarks/paired.py cut --device cpu --graph tiny.npz --pairs 2 --seed 37
+python -m unittest benchmarks.test_paired
+```
+
+请用新文件名，示例写入会覆盖同名文件。自备图的多对种子仅代表同图重复，
+不能当成独立图。记录源码版本、输入生成方式或自备文件摘要。所有自有基线
+来自同一个安装包，版本字符串不足以标识分支。CPU 稠密短档为 8 副本、2N 步，
+长档为 16 副本、8N 步。图割使用各自默认单步，布局共享训练但分别实付目标查询。
+比较质量时逐对记录胜平负和未交付，按独立输入聚类估计区间。样本太少时只列原始计数。
+
+Linux `process_peak_rss_kib` is the cumulative process high-water mark,
+including setup and previous trials. CUDA `torch_peak_allocated_bytes`
+tracks peak live PyTorch allocations during a trial, including live tensors
+at reset, excluding other allocators. Neither gives isolated total device
+or per-solver memory. Separate fresh processes, reuse tests, development
+runs and held-out replications. Report delivery counts, score distributions
+and verified latency quantiles per hardware and protocol. A few smoke-test
+pairs cannot establish a speedup. No unpublished run is a result of this script.

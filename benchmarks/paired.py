@@ -5,6 +5,7 @@ from importlib.util import find_spec
 import json
 import math
 import platform
+import sys
 from time import perf_counter
 
 import numpy as np
@@ -31,12 +32,38 @@ def checked(result, n, evaluate):
     return value
 
 
-def cut(rng, seed, device, info):
-    n = 256
-    i, j = np.triu_indices(n, 1)
-    edges = rng.choice(len(i), 4*n, replace=False)
-    i, j = i[edges], j[edges]
-    w = rng.choice([-4, -1, 1, 4], len(i))
+def load_cut(path):
+    """Read a user-owned integer COO graph without deserializing objects."""
+    with np.load(path, allow_pickle=False) as data:
+        n, i, j, w = (data[key] for key in ("n", "i", "j", "w"))
+    if n.ndim or n.dtype.kind not in "iu" or not 1 <= int(n) <= 1_000_000:
+        raise ValueError("expected integer vertex count in 1..1000000")
+    n = int(n)
+    if (not 1 <= w.size <= 2_000_000
+            or any(a.shape != (w.size,) or a.dtype.kind not in "iu" for a in (i, j, w))
+            or min(int(i.min()), int(j.min())) < 0
+            or max(int(i.max()), int(j.max())) >= n):
+        raise ValueError("expected matching integer vectors and zero-based endpoints")
+    # Bound the sum of absolute converted QUBO terms by 2**53.
+    if sum(abs(int(v)) for v in w) > 2**51:
+        raise ValueError("excess integer weight mass")
+    i, j, w = (a.astype(np.int64) for a in (i, j, w))
+    keys = np.minimum(i, j)*n + np.maximum(i, j)
+    if (i == j).any() or len(np.unique(keys)) != len(i):
+        raise ValueError("expected unique undirected edges and no loops")
+    return n, i, j, w
+
+
+def cut(rng, seed, device, info, graph=None):
+    if graph is None:
+        n = 256
+        i, j = np.triu_indices(n, 1)
+        edges = rng.choice(len(i), 4*n, replace=False)
+        i, j = i[edges], j[edges]
+        w = rng.choice([-4, -1, 1, 4], len(i))
+    else:
+        n, i, j, w = graph
+        info.update(generator="local", vertices=n, edges=len(w))
 
     def run(name):
         linear = np.zeros(n)
@@ -132,6 +159,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("case", choices=["cut", "dense", "factor", "layout"])
     p.add_argument("--device", required=True, choices=["cpu", "cuda"])
+    p.add_argument("--graph", help="local integer cut NPZ with n, i, j, w")
     p.add_argument("--weak", action="store_true", help="weak-field factor generator")
     p.add_argument("--seed", type=int, default=37)
     p.add_argument("--pairs", type=int, default=1)
@@ -146,6 +174,15 @@ def main():
         p.error("expected finite target")
     if args.weak and args.case != "factor":
         p.error("--weak requires factor")
+    graph = None
+    if args.graph is not None:
+        if args.case != "cut":
+            p.error("--graph requires cut")
+        try:
+            graph = load_cut(args.graph)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            p.error(str(exc))
+        args.graph = "local"  # do not record a user path
     gpu = args.device == "cuda"
     if gpu and (args.case in ("cut", "layout") or not torch.cuda.is_available()):
         p.error("CUDA unavailable or CPU-only generator, use --device cpu")
@@ -155,7 +192,6 @@ def main():
         p.error("cut requires native and breakout extensions, rebuild with C/C++")
     maximize = args.case in ("layout", "cut")
     if not native and args.case == "dense" and not gpu:
-        import sys
         print("Native modules missing, check the reported CPU backend", file=sys.stderr)
     print(json.dumps(dict(kind="environment", **vars(args), python=platform.python_version(),
                           arch=platform.machine(), torch=torch.__version__, numpy=np.__version__,
@@ -167,7 +203,8 @@ def main():
         seed = args.seed + pair
         info = {"generator": "weak" if args.weak else args.case}
         make = {"cut": cut, "dense": dense, "factor": factor, "layout": layout}[args.case]
-        names, run = make(np.random.default_rng(seed), seed, args.device, info)
+        options = {} if graph is None else {"graph": graph}
+        names, run = make(np.random.default_rng(seed), seed, args.device, info, **options)
         shared = info.copy()
         for order, name in enumerate(names[::-1] if pair % 2 else names):
             info.clear()
@@ -175,6 +212,7 @@ def main():
             row = dict(kind="trial", method=name, seed=seed, order=order, first_pair=pair == 0)
             if gpu:
                 torch.cuda.synchronize()
+                torch.cuda.reset_peak_memory_stats()
             start = perf_counter()
             try:
                 value = run(name)
@@ -192,6 +230,11 @@ def main():
                            error=type(exc).__name__, message=str(exc))
                 if args.target is not None:
                     row["hit"] = False
+            if sys.platform == "linux":
+                import resource
+                row["process_peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            if gpu:
+                row["torch_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
             print(json.dumps({**row, **info}, allow_nan=False), flush=True)
     return int(failed)
 
