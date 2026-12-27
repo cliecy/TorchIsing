@@ -61,6 +61,33 @@ def objective(case, seed, selected, n):
                  + w[selected].sum(dtype=np.longdouble) + .25)
 
 
+def check_diagnostics(r, gpu):
+    """A recorded device fault must never coexist with an ordinary result."""
+    stage = r.get("stage") if r["status"] == "device_error" else None
+    expected = {
+        None: set(),
+        "prepare": {"prepare_ms"},
+        "synchronize": {"run_ms", "sync_ms", "sync_error", "sync_message"},
+        "memory": {"memory_error", "memory_message"},
+    }
+    diagnostics = set().union(*expected.values())
+    require(stage in expected and diagnostics.intersection(r) == expected[stage],
+            "inconsistent device diagnostics")
+    require("reason" not in r, "unexpected reason")
+    if not gpu:
+        require("torch_peak_allocated_bytes" not in r, "unexpected GPU peak")
+    if "process_peak_rss_kib" in r:
+        require(type(r["process_peak_rss_kib"]) is int and r["process_peak_rss_kib"] >= 0,
+                "process peak")
+    if r["status"] in ("ok", "late"):
+        require("error" not in r and "message" not in r, "successful row with error")
+    for prefix in ("", "sync_", "memory_"):
+        key, msg = prefix + "error", prefix + "message"
+        if key in r or msg in r:
+            require(isinstance(r.get(key), str) and r[key] and isinstance(r.get(msg), str),
+                    "incomplete error")
+
+
 def check(stream):
     rows = (json.loads(line, object_pairs_hook=unique) for line in stream)
     e = next(rows, {})
@@ -99,9 +126,13 @@ def check(stream):
             } and r["reason"] == "previous device error", "expected not_run")
             continue
         require(status != "not_run" and r["generator"] == generator, "generator")
+        check_diagnostics(r, gpu)
         if case == "layout":
+            if "target_calls" in r:
+                require(type(r["target_calls"]) is int and 1 <= r["target_calls"] <= 64,
+                        "target calls")
             cost = r["source_calls"], r["training_ms"]
-            require(type(cost[0]) is int and cost[0] > 0 and number(cost[1]) and cost[1] >= 0
+            require(type(cost[0]) is int and 3 * 137 <= cost[0] <= 3 * (1 + 4 * 136 + 128) and cost[0] % 3 == 0 and number(cost[1]) and cost[1] >= 0
                     and (i%2 == 0 or cost == shared), "shared training")
             shared = cost
         if status == "device_error":

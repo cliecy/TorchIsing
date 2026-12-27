@@ -92,3 +92,15 @@ class Archive(unittest.TestCase):
             cuda.synchronize.side_effect = None
             cuda.max_memory_allocated.side_effect = RuntimeError("memory")
             self.assertEqual(verify(driver(*args, code=1)), {"device_error": 1, "not_run": 3})
+
+    def test_contradictory_records(self):
+        rows = driver("layout", "--device", "cpu", "--save-bits")
+        for change in (dict(sync_error="RuntimeError", sync_message="failed"),
+                       dict(memory_error="RuntimeError"), dict(message="failed"),
+                       dict(torch_peak_allocated_bytes=1), dict(target_calls=64.0),
+                       dict(score=None), dict(score=float("nan"))):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify([rows[0], rows[1] | change, rows[2]])
+        for calls in (3, 1108, 99999):
+            with self.assertRaises(ValueError):
+                verify([rows[0], *(r | dict(source_calls=calls) for r in rows[1:])])

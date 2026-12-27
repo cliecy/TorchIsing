@@ -149,8 +149,11 @@ file. The checker needs only Python and NumPy. Use the same NumPy/BLAS build
 and thread settings for input generation, especially for weak fields.
 
 ```sh
+python -m pip install .
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-python -I benchmarks/paired.py dense --device cpu --pairs 2 --seed 73 --ms 50 --target 0 --save-bits > example.jsonl
+umask 077
+set -C  # POSIX shell: do not overwrite an existing regular file
+python -I benchmarks/paired.py dense --device cpu --pairs 2 --seed 73 --ms 50 --target 0 --save-bits > example.jsonl &&
 python -I benchmarks/check_paired.py example.jsonl
 ```
 
@@ -164,7 +167,11 @@ the checked host copy and final CUDA drain. Bit packing, JSON and output are
 outside. Capture may add overhead near a deadline. Use the same setting for
 both arms. No additional solve, training, target query or RNG draw is made.
 
-The checker regenerates inputs only. It checks the schedule, direction,
+Run the commands in a fresh shell in a trusted checkout. If redirection
+fails, stop rather than checking a stale file. If the driver wrote a fresh log
+but exited nonzero, run the checker separately to audit failed trials. The checker regenerates inputs
+only. It bounds the three-source call count and checks shared accounting
+without replaying training. It checks the schedule, direction,
 status, deadlines, hits and returned objective (exact for cut and dense,
 relative 1e-11 or absolute 1e-9 for factor and layout). It prints status
 counts. Exit zero means internally consistent, even for documented failures.
