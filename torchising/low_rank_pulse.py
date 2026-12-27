@@ -9,6 +9,9 @@ from .low_rank_edge import Edge
 class _PulseAudit(StreamingAudit):
     def __init__(self, v, compiled=False):
         super().__init__(v, compiled)
+        self._check_norm(v)
+
+    def _check_norm(self, v):
         # Flux checks proposal norms in float32. Here the stored half-norm
         # uses double with <=32 squares and additions. Resolve the rounding
         # band exactly, including tiny components lost by squaring.
