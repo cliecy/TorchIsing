@@ -5,9 +5,21 @@ Experimental classical simulated annealing for Ising, QUBO, sparse graphs, and b
 **Frontier branch** · These examples use `cliecy/torchising-frontier`.
 The package metadata still says `0.4.0`. Installing the older tag or an
 index package with that version does not select this code. The existing
-solver defaults are unchanged.
+solver defaults are unchanged. This is a source branch, not a GitHub
+Release. Use the named branch once available. A plain clone selects the
+default branch. For the older stable code see [v0.4.0](#install-the-tagged-release).
 
 [中文快速开始](START-zh.md) · [Solver selection](docs/integration.md) · [Paired checks](docs/paired.md) · [Source tools](docs/source-tools.md)
+
+**Choose a starting point**
+
+- Have Q, Ising couplings, factors or COO edges? Start with the [installed APIs](#quick-start).
+  The CPU check below needs no benchmark packages or GPU.
+- Reusing a model, seeking a proof or optimizing a callback? See the
+  [explicit routes](docs/integration.md). Installing the branch alone does
+  not select these algorithms.
+- Want runnable scripts? [Clone the branch](#run-this-checkout) and open
+  [examples](examples/README.md). Standalone tools have separate builds.
 
 ## Install the branch
 
@@ -24,13 +36,24 @@ python -I - <<'PY'
 import torch
 import torchising
 from torchising.recommend import solve
-from torchising.layout_compact import fit_compact_layout
+from torchising.low_rank_ridge import Ridge  # Branch API check
 
 q = torch.tensor([[-1., 1.], [0., -2.]], dtype=torch.double)
 answer = solve(Q=q, device="cpu", seed=7)
 x = answer.best_solution.double()
 assert (x @ q @ x).item() == answer.best_energy.item() == -2
 print(torchising.__file__, x.tolist(), answer.best_energy.item())
+
+# Two binary variables with pair coefficient 2. Check the original terms.
+v = torch.tensor([[1.], [2.]], dtype=torch.double)
+w = torch.tensor([-1., -2.], dtype=torch.double)
+fm = torchising.solve_low_rank(v, w, device="cpu", seed=7)
+coo = torchising.solve_sparse(([0], [1]), [2], linear=w, mode="colored",
+                              device="cpu", seed=7)
+for result in (fm, coo):
+    a, b = result.best_solution.tolist()
+    assert result.best_energy.item() == -a - 2*b + 2*a*b
+    print(result.best_energy.item())
 PY
 ```
 
@@ -40,6 +63,13 @@ module is in the new environment's site-packages. Avoid editable installs
 for these checks. The additional router is explicit through
 `torchising.recommend.solve`.
 
+The last two checks minimize the same objective via different inputs.
+They verify each answer independently. The explicit FP32 colored path
+works without native code for degree ≤128. The default CPU sparse solver
+needs the native extension. The Ridge import checks for branch code.
+For a Git install record the resolved commit with `python -m pip freeze`.
+Use that commit in place of the branch name to pin subsequent installs.
+
 ## Run this checkout
 
 For scripts and tests, use a source checkout. In a fresh environment with
@@ -47,13 +77,19 @@ PyTorch, use these commands **instead of** the Git installation above.
 If you already have the branch checked out, start at the install command.
 
 ```sh
-git clone --branch cliecy/torchising-frontier --single-branch https://github.com/cliecy/TorchIsing.git
+git clone --single-branch --branch cliecy/torchising-frontier https://github.com/cliecy/TorchIsing.git
 cd TorchIsing
+git rev-parse HEAD
 python -m pip install .
 python -I examples/frontier_start.py
 python -I examples/frontier_tasks.py
 python -I review/gate/gate.py
 ```
+
+Save the printed commit alongside any results. The wheel installs the
+`torchising` package. The sdist includes build sources and test files,
+but neither artifact supplies the checkout's guides, examples, gate or
+comparison scripts. Keep a checkout at the recorded commit for those.
 
 The examples check original objectives and cover low-rank search, black-box
 queries, bounds and sparse graphs. Python 3.10+, PyTorch ≥2.3 and NumPy ≥1.24
@@ -171,6 +207,10 @@ Pass `device="cpu"`, `"mps"`, `"cuda"`, or `"cuda:1"` to pin execution (`device=
 - For sparse QUBO, the default CPU `mode="hybrid"` uses 8 replicas and 160 sweeps with CSR fields, shuffled sweeps, adjacent pair moves, small-instance tabu intensification, and an exact parity optimality check (`solver_metadata["parity_certificate"]`). Use `mode="single"` for a single-bit baseline, or `device="cuda"` / `"mps"` for the bounded-degree ($\le 128$) FP32 `colored` solver (80 default sweeps).
 
 ## Documentation
+
+The benchmark tables, archives and release explorer below describe earlier
+experiments under their own protocols. They do not measure this branch.
+For a fresh local comparison use [paired checks](docs/paired.md).
 
 | Document | Contents |
 |---|---|

@@ -85,6 +85,36 @@ pairs cannot establish a speedup. No unpublished run is a result of this script.
 
 ## Reading the output / 如何读记录
 
+Record the source commit alongside the output. Use unused file names.
+The target and deadline illustrate accounting only. Choose meaningful
+thresholds before your own run.
+
+```sh
+git rev-parse HEAD > revision.txt
+python -I benchmarks/paired.py dense --device cpu --pairs 2 --seed 37 --ms 50 --target 0 > dense.jsonl
+python -I - <<'PY'
+import json
+with open("dense.jsonl", encoding="utf-8") as stream:
+    env, *rows = map(json.loads, stream)
+assert env["kind"] == "environment" and len(rows) == 2 * env["pairs"]
+for seed in range(env["seed"], env["seed"] + env["pairs"]):
+    pair = [r for r in rows if r["seed"] == seed]
+    assert len(pair) == 2 and {r["method"] for r in pair} == {"short", "long"}
+    for r in pair:
+        print(seed, r["method"], r["status"], r.get("score"), r["ms"])
+        if r["status"] == "error":
+            assert not r["hit"]
+            continue
+        assert r["quality"] == (r["score"] <= env["target"])
+        assert r["hit"] == (r["quality"] and r["ms"] <= env["ms"])
+PY
+```
+
+This checks accounting for a minimizing CPU dense pair. The driver
+rescores returned bits. JSONL does not store bits for later rescoring.
+Two pairs are a smoke test. Use multiple independent inputs and report
+paired differences and uncertainty by input. Count every missed deadline.
+
 For each trial, `quality` compares the independently checked objective with
 a predeclared `--target`. With `--ms`, `hit` also requires on-time delivery.
 Late scores remain visible for diagnosis. Errors count as misses. Without

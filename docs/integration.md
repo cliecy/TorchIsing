@@ -7,7 +7,7 @@ by default. Set `maximize=True` to reverse the direction. Pass one model.
 | Input | Objective before adding offset | Example |
 | --- | --- | --- |
 | Q | Binary xᵀQx, both triangles count | [CPU example](../examples/frontier_start.py) |
-| J and linear | Spins ±1, sᵀJs + linearᵀs | [Dense and factor routes](../examples/recommend.py) |
+| J and linear | Spins ±1, sᵀJs + linearᵀs | [Spin convention](algorithms.md#objectives-and-conventions) |
 | V and linear | Binary linear term plus pairwise row dot products for i < j | [Factor search](../examples/factor_routes.py) |
 | indices, values and linear | Binary linear term and one contribution per COO edge | [Sparse search](../examples/sparse_routes.py) |
 
@@ -29,6 +29,26 @@ The existing sparse APIs keep their signatures. Unsafe integer conversions
 and nonfinite offsets can now raise errors. Correcting cancellation can
 change reported totals and the order of close candidates.
 
+## What ships and what to reuse
+
+The [core API](../README.md#api-overview) and optional Python solvers
+ship together. Import optional modules explicitly. Run the
+[examples](../examples/README.md) from a matching checkout.
+[Standalone tools](source-tools.md) need source and separate builds.
+
+| Task | First call | Reuse and limits |
+|---|---|---|
+| One matrix or spin model | `torchising.solve(Q)` or `torchising.solve_ising(J, h)` | CPU fallback uses PyTorch. For repeated CUDA work see checkpoints below. |
+| Fixed binary FM | `torchising.solve_low_rank(V, w)` | For repeated minimization keep a PreparedPortfolio. Rebuild when inputs change. |
+| Changing w only | [Flux](flux.md) with `device="cpu"` | Reuse the tracker. [Ridge](flux_ridge.md) adds optional corrections, unrelated to black-box ridge fitting. |
+| Sparse binary COO | `torchising.solve_sparse((i,j), v, linear=b)` | CPU hybrid requires native code. Use unique undirected pairs and put diagonal terms in b. CPU colored mode needs no extension but uses FP32 and degree ≤128. |
+| Verified minimum | [FM bound example](../examples/frontier_tasks.py) | Verify against the original input. A positive gap leaves optimality open. Nonempty sparse flow needs the flow extension. |
+| Measured binary reward | [Anchor](../examples/binary_anchor.py) maximizes a finite scalar | Charge callbacks even on failure. A fresh run repeats costs. [Layout transfer](../examples/compact_layout.md) needs independently trained, aligned layouts. |
+
+For a cut, maximize the weights of crossing edges. This differs from a
+binary COO product. Recheck original rows. Use [paired trials](paired.md)
+to compare turnaround and quality separately.
+
 ## Dense checkpoints
 
 Run `python -I examples/dense_checkpoints.py` after installing this checkout.
@@ -47,13 +67,13 @@ Omit `h` for binary variables. Supply it for spins, even for a zero field.
   Use their `checkpoints` methods to access these schedules. Calling
   inherited `run` does not select the walk.
 
-A second improvement need not beat a stronger first answer. In a warmed RTX 5090
+A second improvement need not beat a stronger first answer. In a historical warmed RTX 5090
 development comparison with independent CPU verification, no method
 delivered by 5 ms. At 20 ms a prepared middle walk improved its own
 incumbent in all 150 pairs but lost to the long ramp in 149. At 50 ms
 the long walk won 127, tied 17 and lost 6 against the long ramp. Only
 five matrices per family were sampled. These observations are specific to
-that setup and exclude the separate SIMD audit. Count late returns as
+that setup, do not measure this checkout and exclude the separate SIMD audit. Count late returns as
 misses. Compilation, transfer and exact fallback may dominate a short run.
 
 ## Fixed or changing factor models
@@ -82,7 +102,9 @@ for exact fallback limits. This checks scores, not global optimality.
 [SprintCut](cut_sprint.md) can return a CPU opening before initializing
 CUDA. Its CPU-only mode requires the optional native path solver and a
 supported graph. For longer CUDA runs [IslandCut](cut_islands.md) maintains
-a population across calls. Both maximize the original sum of crossing edge
+a population across calls. [MosaicCut](cut_mosaic.md) can restart it after stalls.
+Both CUDA population policies require compatible CuPy. Short runs can end
+before any restart. All three maximize the original sum of crossing edge
 weights. Measure construction, synchronization and edge-by-edge verification
 before the cutoff. Keep late answers separate from timely results.
 
