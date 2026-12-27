@@ -5,7 +5,19 @@ import torch
 
 from torchising.low_rank_flux import Flux
 from torchising.low_rank_pulse import Pulse
-from test_low_rank_edge import independent, sample
+
+
+def independent(v, w, bits):
+    a = v.double() * bits.double().unsqueeze(-1)
+    return (a[:, :-1].cumsum(1) * a[:, 1:]).sum((1, 2)) + (bits * w.double()).sum(1)
+
+
+def sample():
+    g = torch.Generator().manual_seed(9121)
+    v = torch.randn((2, 8192, 16), generator=g) * 0.25
+    w = 0.5 * (v.square().sum(2) - (v @ v.sum(1).unsqueeze(-1)).squeeze(-1))
+    w += 0.003 * torch.randn(w.shape, generator=g)
+    return v, w
 
 
 class PulseTests(unittest.TestCase):
@@ -82,3 +94,12 @@ class PulseTests(unittest.TestCase):
         v[0] = 1025
         with self.assertRaises(ValueError):
             Pulse(v, device="cpu")
+
+    def test_single_row_norm_boundary(self):
+        v = torch.zeros(512, 2, dtype=torch.double)
+        v[-1, 0] = 1024
+        Pulse(v, device="cpu")
+        for extra in [2.0**-20, 2.0**-1074, float("nan")]:
+            v[-1, 1] = extra
+            with self.assertRaises(ValueError):
+                Pulse(v, device="cpu")
