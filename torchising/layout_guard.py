@@ -46,7 +46,12 @@ def _fallback(data, buy, rounds):
         best = np.array(parent)
         order = ridge.order(best, 0)
         order = order[np.argsort(visited[order], kind="stable")]
-        available = [i for i in order if tuple(best ^ eye[i]) not in data][:8]
+        available = []
+        for i in order:
+            if tuple((best ^ eye[i]).tolist()) not in data:
+                available.append(i)
+                if len(available) == 8:
+                    break
         choices = []
         if carry is not None and tuple(carry) not in data:
             choices.append(carry)
@@ -67,14 +72,24 @@ def _fallback(data, buy, rounds):
         ridge.update(d, diff)
 
 
-def optimize_guarded_layout(objective, prior, *, seed=0, initial=24, rounds=10):
+def optimize_guarded_layout(
+    objective, prior, *, seed=0, initial=24, rounds=10, geometry=None
+):
     """Pay initial + 4*rounds unique calls. Reject unreliable transfer once.
 
     The initial scalar responses determine whether to use the supplied
     prior or revert to history-only local ridge. Assumes row-major ordering
     on a square lattice. This test cannot guarantee detection of a mismatch.
+
+    For repeated solves with side 2 through 4, build a GuardedGeometry(side)
+    once and pass geometry= to reuse fixed features. A single solve normally
+    costs less without preparation. Neither mode reuses objective results.
     """
     n = len(prior.base.template)
+    if geometry is not None and (
+        not isinstance(geometry, GuardedGeometry) or geometry.side**2 != n
+    ):
+        raise ValueError("geometry does not match the prior")
     d2 = _grid(n)
     if (
         type(initial) is not int
@@ -102,13 +117,13 @@ def optimize_guarded_layout(objective, prior, *, seed=0, initial=24, rounds=10):
     def buy(choices, size=4):
         batch = {}
         for z in choices:
-            key = tuple(z)
+            key = tuple(z.tolist())
             if key not in data:
                 batch[key] = None
             if len(batch) == size:
                 break
         while len(batch) < size:
-            key = tuple(rng.integers(2, size=n))
+            key = tuple(rng.integers(2, size=n).tolist())
             if key not in data:
                 batch[key] = None
         for key in batch:
@@ -126,6 +141,8 @@ def optimize_guarded_layout(objective, prior, *, seed=0, initial=24, rounds=10):
         side = isqrt(n)
         grid = template.astype(int).reshape(side, side)
         pool = [np.rot90(g, k).ravel() for k in range(4) for g in (grid, grid.T)]
+        if geometry is None and rounds > 2:
+            geometry = _Geometry(d2)
         for j in range(rounds):
             if j < 2:
                 buy(pool)
@@ -134,9 +151,9 @@ def optimize_guarded_layout(objective, prior, *, seed=0, initial=24, rounds=10):
                     _batch(
                         np.array(list(data)),
                         np.array(list(data.values())),
-                        data,
                         d2,
                         shape,
+                        geometry,
                     )
                 )
     best = max(data, key=data.get)
@@ -149,17 +166,17 @@ def optimize_guarded_layout(objective, prior, *, seed=0, initial=24, rounds=10):
     }
 
 
-def _batch(x, y, data, d2, coef):
+def _batch(x, y, d2, coef, geometry):
     k = y.argmax()
     best = x[k]
     eye = np.eye(len(best), dtype=int)
-    w = np.exp(-d2 / 2)
+    w = geometry._weight
 
     def embedding(rows):
         return rows / (0.2 + rows @ w)
 
     # Estimate residual utility per site after discounting crowding.
-    r = y - _geometry(x, d2) @ coef
+    r = y - geometry._features(x) @ coef
     z = embedding(x)
     z = z - z[k]
     a = z - z.mean(0)
@@ -168,31 +185,21 @@ def _batch(x, y, data, d2, coef):
     slope = cov @ a.T @ b
     root = np.linalg.cholesky(cov)
 
+    center = embedding(best[None])
+
     def predict(q):
-        d = embedding(q) - embedding(best[None])
-        return _geometry(q, d2) @ coef + d @ slope, d @ root
+        d = embedding(q) - center
+        return geometry._features(q) @ coef + d @ slope, d @ root
 
     i, j = np.where((d2 <= 6) & (best[:, None] > best))
     opts = np.vstack([best ^ eye, best ^ eye[i] ^ eye[j]])
     m, e = predict(opts)
     noise = np.std(b)
     u = np.linalg.norm(e, axis=1) * noise
-    extra = []
-    for merit in (m, m + 0.12 * u):
-        edits = opts[np.argsort(-merit)[:16]] ^ best
-        for first in range(min(8, len(edits))):
-            mask = edits[first].copy()
-            for edit in edits:
-                if not np.any(mask & edit):
-                    mask |= edit
-                    extra.append(best ^ mask)
-                    if mask.sum() >= 7:
-                        break
-    opts = np.unique(np.vstack([opts, *extra]), axis=0)
+    opts, valid = _combine(opts, best, x, m, m + 0.12 * u)
     m, e = predict(opts)
     # Condition on the planned directions only. The mean stays fixed
     # until all four real measurements have arrived.
-    valid = np.array([tuple(z) not in data for z in opts])
     chosen = []
     var = (e * e).sum(1)
     updates = []
@@ -211,6 +218,147 @@ def _batch(x, y, data, d2, coef):
     return chosen
 
 
+def _combine(opts, best, history, mean, optimistic):
+    # Big endian preserves the original lexicographic order, including ties.
+    packed = np.packbits(opts, axis=1)
+    width = packed.shape[1]
+    parent = int.from_bytes(np.packbits(best), "big")
+    extra = set()
+    for merit in (mean, optimistic):
+        edits = [
+            int.from_bytes(v, "big") ^ parent for v in packed[np.argsort(-merit)[:16]]
+        ]
+        for mask in edits[:8]:
+            for edit in edits:
+                if not mask & edit:
+                    mask |= edit
+                    extra.add((parent ^ mask).to_bytes(width, "big"))
+                    if mask.bit_count() >= 7:
+                        break
+    codes = np.unique(
+        np.frombuffer(packed.tobytes() + b"".join(extra), dtype=f"V{width}")
+    )
+    seen = np.packbits(history, axis=1).view(codes.dtype)
+    valid = ~np.isin(codes, seen, assume_unique=True)
+    rows = np.unpackbits(
+        codes.view(np.uint8).reshape(-1, width), axis=1, count=len(best)
+    )
+    return rows.astype(int), valid
+
+
+class _Geometry:
+    """Fixed spatial weights, shared by all calls within a solve."""
+
+    def __init__(self, d2):
+        n = len(d2)
+        self._d2 = d2
+        self.stream = n * n * 13 * 8 > 512 * 1024
+        if self.stream:
+            # Avoid materializing thirteen spatial kernels on large grids.
+            self._weight = np.exp(-d2 / 2)
+            return
+        side = isqrt(n)
+        xy = np.indices((side, side)).reshape(2, -1)
+        i, j = xy[:, :, None] - xy[:, None, :]
+        self._weights = np.array(
+            [np.exp(-0.5 * d2 / width**2) for width in (0.6, 1.0, 1.8)]
+        )
+        self._weight = self._weights[1]
+        self.sums = self._weights.sum(2)
+        kernels = []
+        for scale in (0.86, 1.42):
+            w = np.exp(-0.5 * d2 / scale**2)
+            kernels.append([w, w * i, w * j, w * (i * i - j * j), w * i * j])
+        self.kernels = np.array(kernels)
+        self.edge = self.kernels[:, 0].sum(2)[:, None, :]
+
+    def _features(self, rows, *, tail=False):
+        if self.stream:
+            return _geometry(rows, self._d2)
+        x = rows.astype(float, copy=False)
+
+        def project(w):
+            if not tail:
+                return x @ w
+            # Many BLAS kernels accumulate the odd final row differently.
+            # Compute each mask in that position without a Python row loop.
+            triples = np.repeat(x[:, None, :], 3, axis=1)
+            return (triples @ w[..., None, :, :])[..., 2, :]
+
+        phi = np.empty((len(x), 61))
+        n = x.sum(1)
+        phi[:, 0] = 1
+        phi[:, 1] = n
+        phi[:, 2] = n * n / (x.shape[1] / 2)
+        crowd = project(self._weights)
+        other = crowd - x
+        for j, v in enumerate(
+            (
+                np.exp(-crowd),
+                np.log1p(crowd),
+                x * other,
+                x / (1 + other),
+                x * self.sums[:, None, :],
+                x * np.exp(-other),
+            )
+        ):
+            phi[:, 3 + j : 21 : 6] = v.sum(2).T
+        z, u, v, p, q = project(self.kernels).transpose(1, 0, 2, 3)
+        moment = u**2 + v**2
+        twist = p**2 + 4 * q**2
+        offset = 21
+        modifiers = (self.edge, 1 / self.edge, moment, twist, self.edge * z)
+        for val in (np.exp(-z), 1 / (1 + z)):
+            for a in (val, val * x):
+                for b in modifiers:
+                    phi[:, offset::20] = (a * b).sum(2).T
+                    offset += 1
+        return phi
+
+
+class GuardedGeometry:
+    """Optional target-independent table for repeated searches on small grids.
+
+    Pass as geometry= to optimize_guarded_layout. Uses 976 * 2**(side**2)
+    bytes for feature rows (61 MiB at side 4), plus build scratch. Does not
+    retain a prior, query or reward. Use the unprepared path if the local
+    BLAS rounds differently for different batch sizes and ties matter.
+
+    Example for a prior trained on sixteen sites::
+
+        geometry = GuardedGeometry(4)
+        first = optimize_guarded_layout(fn1, prior, geometry=geometry)
+        second = optimize_guarded_layout(fn2, prior, geometry=geometry)
+
+    """
+
+    def __init__(self, side):
+        if type(side) is not int or not 2 <= side <= 4:
+            raise ValueError("geometry tables support sides 2 through 4")
+        self.side = side
+        n = side**2
+        geo = _Geometry(_grid(n))
+        self._weight = geo._weight
+        self._weight.flags.writeable = False
+        self._bits = 1 << np.arange(n)
+        self._table = np.empty((2, 1 << n, 61))
+        for start in range(0, 1 << n, 1024):
+            stop = min(start + 1024, 1 << n)
+            masks = (np.arange(start, stop)[:, None] & self._bits) != 0
+            self._table[0, start:stop] = geo._features(masks)
+            self._table[1, start:stop] = geo._features(masks, tail=True)
+        self._table.flags.writeable = False
+        self._bits.flags.writeable = False
+
+    def _features(self, rows):
+        keys = rows @ self._bits
+        result = self._table[0, keys]
+        if len(rows) % 2:
+            result[-1] = self._table[1, keys[-1]]
+        return result
+
+
+# Compact search and fitting stream the scales to bound temporary storage.
 def _geometry(x, d2):
     # Symmetry-invariant local context. Include boundary and directional imbalance.
     x = x.astype(float)
