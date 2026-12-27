@@ -36,6 +36,33 @@ otherwise forward and reverse single-bit improvement from zero). A target
 can be unattainable on an individual input. Cut and dense ties use equality,
 others use relative tolerance 1e-11 or absolute 1e-9. P50 includes late calls.
 
+### Rebuild the CPU thresholds
+
+For each CPU command below, regenerate the 20 inputs with
+`np.random.default_rng(seed + i)` for i = 0,…,19 using the corresponding
+[paired generator](../benchmarks/paired.py). Compute one reference per
+input **before** inspecting solver output. Start with all bits zero for
+the first three tasks. Visit 0 through n−1 and immediately n−1 through 0
+(including both endpoints on both passes), applying strict improvements
+in place. Keep ties unchanged and stop after these two passes.
+
+- **Cut** flip if the sum of incident uncut weights exceeds the sum of
+  incident cut weights, including signs.
+- **Dense** flip if (1−2xᵢ) [Qᵢᵢ + Σⱼ≠ᵢ (Qᵢⱼ + Qⱼᵢ)xⱼ] < 0.
+- **Factor and weak** finish generating V and w in FP32, then promote both
+  to FP64. Maintain z = Σⱼ xⱼVⱼ. For d = 1−2xᵢ flip if
+  d [wᵢ + Vᵢ·(z−xᵢVᵢ)] < 0 and update z by dVᵢ on acceptance.
+- **Layout** instead enumerate all 65,536 masks and maximize the target
+  field on the fourth demand draw. Earlier correlated training masks
+  are for diagnostics only.
+
+Independently rescore each final selection on its original input with
+[`objective`](../benchmarks/check_paired.py) (use `weak` for `factor --weak`).
+Average sorted scores 10 and 11 (one-based) for the group median.
+Use the full command literals for hit checks. Only the scorer uses the
+threshold, and neither arm receives reference solutions or scores.
+CUDA thresholds below were fixed separately.
+
 ### Original generators · `85a9fea4`
 
 | Case | Seed | ms | Target | On time | Quality | Hit | W/T/L | P50 ms A/B |
