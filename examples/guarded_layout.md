@@ -15,7 +15,8 @@ out = optimize_guarded_layout(target, prior, seed=11)
 print(out["value"], out["best"], out["calls"], out["transfer"])
 ```
 
-Run `python -m examples.guarded_layout` for an example with source
+From the checkout after installation, run
+`python -I examples/guarded_layout.py` for an example with source
 callbacks, including a separate count of source evaluations. Fit only
 on independent tasks. Those calls can exceed the online budget by orders
 of magnitude. Supply a sequence of source callables to
@@ -47,3 +48,16 @@ which must fit the binary domain. Failed calls are not refunded. The source
 cost is separate and the evaluation count gives no wall-clock guarantee.
 Unknown or permuted coordinates can pass the gate by chance. Avoid transfer
 in that setting.
+
+## Reusing geometry
+
+The single-run example skips the table. For repeated searches on the same
+row-major grid (side 2–4), [build the table](../docs/integration.md#repeated-layouts-and-independent-checks)
+with `GuardedGeometry(side)` in your own trusted process. Count that first
+build separately from source training. Reuse only the unchanged object.
+Every target measurement still costs a call.
+
+Do not use borrowed, modified or deserialized tables. Rebuild if in doubt.
+Freezing attributes and marking arrays read-only cannot verify integrity.
+Never use private arrays to infer or alter proposals. A damaged table can
+change the search or cause an error after paid calls have already occurred.

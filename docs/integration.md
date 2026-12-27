@@ -129,9 +129,13 @@ and [grouped ridge checks](../research/selection_channels/README.md).
 For aligned row-major square layouts, train on separate source tasks and
 count their evaluations separately. An optional feature table for sides
 2–4 costs 976 × 2^(side²) bytes plus build scratch (61 MiB at side 4).
-Charge construction once for cold use. The default builds no exhaustive
-table. Different BLAS rounding can change near ties. Each target run
-pays for fresh measurements even when reusing geometry.
+For a single solve, omit `geometry` to skip table construction. For repeated
+solves, include the initial build in cold costs and charge all target calls
+on every run. Different BLAS rounding can change near ties.
+
+Build `GuardedGeometry(side)` yourself in the same trusted process and reuse
+it unchanged. Frozen attributes and read-only NumPy arrays guard against
+accidental writes only. See the [reuse precautions](../examples/guarded_layout.md#reusing-geometry).
 
 ```python
 from torchising.layout_guard import (
