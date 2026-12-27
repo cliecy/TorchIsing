@@ -264,6 +264,10 @@ class ScreenedDense:
                     from ._dense_residual import score
 
                     integers = score(self.matrix, self.field, pool, split_terms=True)
+                    if integers is None:
+                        from ._dense_layers import layered
+
+                        integers = layered(self.matrix, self.field, pool)
                 if integers is None:
                     _, integers = self.exact._score(pool, active)
                 else:
