@@ -106,6 +106,9 @@ A post hoc ≤−2000 check gave 0/20 each. Neither threshold shows a hit gain.
 
 Use a fresh environment per build, with the matching PyTorch installed.
 For historical runs select the indicated checkout before installing.
+The historical layout rows use the guarded search at `3d8a1123`, before geometry
+reuse was added. They measure neither the current implementation nor
+the cost of building an optional feature table.
 The current branch also supports these commands. Run the Bash setup and
 then the desired lines. Use the CUDA lines only with one visible supported GPU.
 Every invocation creates a private directory and a new log.
