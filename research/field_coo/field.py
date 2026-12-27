@@ -1,6 +1,7 @@
 """Opt-in single-core search. Private C ABI assumes the checked buffers below."""
 
 import ctypes as C
+from dataclasses import dataclass
 from pathlib import Path
 from functools import cache
 from weakref import finalize
@@ -9,7 +10,10 @@ import numpy as np
 
 @cache
 def _native():
-    dll = C.CDLL(str(Path(__file__).with_name("kernel.so")))
+    path = Path(__file__).resolve().with_name("kernel.so")
+    if path.is_symlink() or not path.is_file():
+        raise OSError("build a regular kernel.so next to field.py in a trusted checkout")
+    dll = C.CDLL(str(path))
     p, i = C.c_void_p, C.c_int
     dll.make_field.argtypes = [i, i, p, p, p, p, i]
     dll.make_field.restype = p
@@ -33,6 +37,7 @@ def _array(x, cap, low, high):
     return np.array(x, dtype=np.int32, order="C", copy=True)
 
 
+@dataclass(frozen=True, init=False, eq=False, repr=False)
 class Field:
     """Immutable model. Each step returns one independent chain's best value and bits."""
 
@@ -57,16 +62,20 @@ class Field:
             or np.abs(w).sum(dtype=np.int64) + np.abs(b).sum(dtype=np.int64) > limit
         ):
             raise ValueError("size or coefficient mass")
-        self._sign = 1 if maximize else -1
-        self._offset = offset
-        self._n = n
+        sign = 1 if maximize else -1
         lib = _native()
-        self._ptr = lib.make_field(
-            n, len(i), *(x.ctypes.data for x in (i, j, w, b)), self._sign
+        ptr = lib.make_field(
+            n, len(i), *(x.ctypes.data for x in (i, j, w, b)), sign
         )
-        if not self._ptr:
+        if not ptr:
             raise MemoryError
-        self._owner = finalize(self, lib.drop_field, self._ptr)
+        finalize(self, lib.drop_field, ptr)
+        # Keep the ABI, output length and native model together for its lifetime.
+        object.__setattr__(self, "_lib", lib)
+        object.__setattr__(self, "_ptr", ptr)
+        object.__setattr__(self, "_n", n)
+        object.__setattr__(self, "_sign", sign)
+        object.__setattr__(self, "_offset", offset)
 
     def __copy__(self):
         raise TypeError("build a fresh model")
@@ -87,7 +96,7 @@ class Field:
         ):
             raise ValueError("invalid seed or work limit")
         x = np.empty(self._n, np.uint8)
-        score = _native().walk_field(self._ptr, seed, steps, pairs, x.ctypes.data)
+        score = self._lib.walk_field(self._ptr, seed, steps, pairs, x.ctypes.data)
         if score < 0:
             raise MemoryError
         return self._offset + self._sign * score, x

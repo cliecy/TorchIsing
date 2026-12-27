@@ -68,3 +68,45 @@ def test_limits():
         Field((b, b), z, linear=b)
     with pytest.raises(ValueError):
         Field((b, b), np.zeros(524289, int), linear=b)
+
+
+def test_checked_model_and_ties():
+    import copy
+    import pickle
+
+    z = np.zeros(3, dtype=np.int64)
+    i = np.array([0, 1, 2])
+    j = np.array([1, 0, 2])
+    w = np.array([7, -7, 3])
+    linear = np.array([0, 0, -3])
+    for a in (i, j, w, linear):
+        a.flags.writeable = False
+    for maximize in (False, True):
+        for offset in (-2**62, 2**62):
+            m = Field((i[::-1], j[::-1]), w[::-1], linear=linear,
+                      offset=offset, maximize=maximize)
+            v, x = m.step(1, steps=0, pairs=0)
+            assert v == offset and x.dtype == np.uint8 and np.array_equal(x, z)
+            x.fill(1)
+            assert np.array_equal(m.step(1)[1], z)
+            with pytest.raises(AttributeError):
+                m._n = 1
+            for op in (copy.copy, copy.deepcopy, pickle.dumps):
+                with pytest.raises(TypeError):
+                    op(m)
+    with pytest.raises(ValueError):
+        Field((i, j), np.array([2**28, -(2**28), 0]), linear=z)
+
+
+def test_loader_refuses_missing_and_linked_files(tmp_path, monkeypatch):
+    from . import field
+
+    monkeypatch.setattr(field, "__file__", str(tmp_path / "field.py"))
+    field._native.cache_clear()
+    with pytest.raises(OSError, match="regular kernel"):
+        field._native()
+    target = tmp_path / "other"
+    target.touch()
+    (tmp_path / "kernel.so").symlink_to(target)
+    with pytest.raises(OSError, match="regular kernel"):
+        field._native()
