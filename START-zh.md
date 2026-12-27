@@ -49,6 +49,13 @@ python -I review/gate/gate.py
 测试可用 `python -m pip install ".[test]"` 安装 pytest 和 SciPy。
 给 gate 加 `--require-native` 会要求全部七项原生扩展。示例和工具不随 wheel 安装。
 
+直接从仓库根目录运行普通 pytest 可能优先导入源码，导致已安装扩展被误判为缺失。
+安装测试依赖后，可这样检查非编辑安装的分支。完整开发测试请另用独立环境。
+
+```sh
+python -I -m pytest --import-mode=importlib -q -rs tests/test_recommend.py tests/test_layout_compact.py
+```
+
 第一例用 CPU 求解低秩模型和二元矩阵，代回原式检查，QUBO 得分应为 −2。第二例演示真实黑盒回调、低秩界和稀疏 COO。无需下载题库。安装依赖 PyTorch ≥2.3 和 NumPy ≥1.24。建议先安装适合目标平台的 PyTorch。
 
 | 输入 | 建议入口 |

@@ -69,6 +69,14 @@ For fixed factors and changing costs see [Flux and Edge](docs/flux_edge.md).
 For independently measured square layouts see [compact transfer](examples/compact_layout.md).
 For an offline check of a separate external solver see [sbcheck](sbcheck/README.md).
 
+To test the installed branch without importing a local source tree, run
+this focused check from the root after installing the test extra. The
+regular development suite can use an editable install in a separate venv.
+
+```sh
+python -I -m pytest --import-mode=importlib -q -rs tests/test_recommend.py tests/test_layout_compact.py
+```
+
 ## Install the tagged release
 
 The tag below predates the additional interfaces in this checkout.
