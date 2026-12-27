@@ -1,16 +1,53 @@
 # TorchIsing 快速开始
 
-[合成配对自验与七项扩展检查](docs/paired.md) · [可选外部积分器诊断](sbcheck/README.md)
+这里使用 GitHub 分支 `cliecy/torchising-frontier`。安装元数据沿用 `0.4.0`，
+没有发布新的 PyPI 版本。旧标签或同版本号的旧安装不能代表本分支。原求解器默认行为不变。
 
-在当前源码根目录使用 Python 3.10 以上版本，建议 3.12。以下命令适用于 Linux 或 macOS。用新环境避免同名旧版覆盖本次安装。
+[选型](docs/integration.md) · [合成与自备图配对](docs/paired.md) · [独立源码工具](docs/source-tools.md) · [外部积分器诊断](sbcheck/README.md)
+
+## 先跑一次 CPU
+
+使用全新环境，避免共享旧版或可编辑安装。以下以 Linux、Python 3.12 和 Git 为例。
+macOS 或 CUDA 用户请把 CPU 专用索引那一行换成适配平台的 PyTorch 安装命令。
 
 ```sh
-python3 -m venv .env
-. .env/bin/activate
+python3.12 -m venv .venv-frontier
+. .venv-frontier/bin/activate
+python -m pip install "torch>=2.3" --index-url https://download.pytorch.org/whl/cpu
+python -m pip install "git+https://github.com/cliecy/TorchIsing.git@cliecy/torchising-frontier"
+python -I - <<'PY'
+import torch
+import torchising
+from torchising.recommend import solve
+from torchising.layout_compact import fit_compact_layout
+
+q = torch.tensor([[-1., 1.], [0., -2.]], dtype=torch.double)
+answer = solve(Q=q, device="cpu", seed=7)
+x = answer.best_solution.double()
+assert (x @ q @ x).item() == answer.best_energy.item() == -2
+print(torchising.__file__, x.tolist(), answer.best_energy.item())
+PY
+```
+
+最小值为 −2，最优位串不唯一。`-I` 排除当前目录和 PYTHONPATH 干扰。
+确认打印出的模块位于新环境的 site-packages 中。仅看版本号无法区分来源。
+
+## 从源码安装并运行示例
+
+若需示例或工具，请在另一个装好 PyTorch 的干净环境中用下列命令代替上面的 Git 安装。
+已有本分支源码时从根目录的安装命令开始。Python 要求 3.10 及以上。
+
+```sh
+git clone --branch cliecy/torchising-frontier --single-branch https://github.com/cliecy/TorchIsing.git
+cd TorchIsing
 python -m pip install .
 python -I examples/frontier_start.py
 python -I examples/frontier_tasks.py
+python -I review/gate/gate.py
 ```
+
+测试可用 `python -m pip install ".[test]"` 安装 pytest 和 SciPy。
+给 gate 加 `--require-native` 会要求全部七项原生扩展。示例和工具不随 wheel 安装。
 
 第一例用 CPU 求解低秩模型和二元矩阵，代回原式检查，QUBO 得分应为 −2。第二例演示真实黑盒回调、低秩界和稀疏 COO。无需下载题库。安装依赖 PyTorch ≥2.3 和 NumPy ≥1.24。建议先安装适合目标平台的 PyTorch。
 
@@ -20,7 +57,7 @@ python -I examples/frontier_tasks.py
 | 低秩 V、线性项 w | 固定输入复用 PreparedPortfolio，换系数后重建，不要原地改输入 |
 | 稀疏边 | [稀疏示例](examples/sparse_routes.py)，每条边计一次 |
 | 需要最优性证明 | 验证低秩界后检查是否闭合。[二维几何路径](docs/low_rank_geometry.md) 仅适用特定最大化目标 |
-| 黑盒 | [优化示例](examples/frontier_tasks.py) 中替换 observe，按真实调用计费 |
+| 黑盒 | [优化示例](examples/frontier_tasks.py) 中替换 observe，按真实调用计费。已知布局对齐且有独立源数据时可试[紧凑迁移](examples/compact_layout.md) |
 
 旧入口不自动启用新策略。稀疏接口加强整数与偏置检查，强相消时得分及排序可能变化。
 启发式不保证最优。预算控制搜索投入，不能保证准时。比较时计入构建、同步与原式验分，超时另记。病态输入及近并列请独立高精度复核。
@@ -34,7 +71,7 @@ python -I examples/frontier_tasks.py
 
 低秩多轮示例 `python -I examples/factor_updates.py` 用 CPU 逐轮代回原式。
 固定目标可选 [Azimuth](docs/azimuth.md)、[Axis](docs/axis.md) 或
-[Meridian](docs/meridian.md)。只改线性项时见 [Flux](docs/flux.md)，
+[Meridian](docs/meridian.md)。只改线性项时见 [Flux](docs/flux.md) 和可选的 [Edge](docs/flux_edge.md)，
 旧分数不能直接与新目标比较。请分开记录首次准备和后续调用，近并列时
 [分块复核](docs/fm_verification.md) 可能增加耗时或因资源上限报错。
 

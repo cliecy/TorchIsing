@@ -2,25 +2,72 @@
 
 Experimental classical simulated annealing for Ising, QUBO, sparse graphs, and batches of factorization machines. Native CPU (C), Apple Metal (MPS), and NVIDIA CUDA (Triton) kernels operate directly on dense matrices or low-rank factors with no external solver services.
 
-[中文快速开始](START-zh.md) · [Solver selection](docs/integration.md)
-[Paired synthetic checks](docs/paired.md) · [Optional external solver diagnostic](sbcheck/README.md)
+**Frontier branch** · These examples use `cliecy/torchising-frontier`.
+The package metadata still says `0.4.0`. Installing the older tag or an
+index package with that version does not select this code. The existing
+solver defaults are unchanged.
+
+[中文快速开始](START-zh.md) · [Solver selection](docs/integration.md) · [Paired checks](docs/paired.md) · [Source tools](docs/source-tools.md)
+
+## Install the branch
+
+Use a new environment, even if you already have TorchIsing. On Linux with
+Python 3.12 and Git, start with CPU PyTorch. For CUDA or macOS, install a
+matching PyTorch build instead of the CPU index command.
+
+```sh
+python3.12 -m venv .venv-frontier
+. .venv-frontier/bin/activate
+python -m pip install "torch>=2.3" --index-url https://download.pytorch.org/whl/cpu
+python -m pip install "git+https://github.com/cliecy/TorchIsing.git@cliecy/torchising-frontier"
+python -I - <<'PY'
+import torch
+import torchising
+from torchising.recommend import solve
+from torchising.layout_compact import fit_compact_layout
+
+q = torch.tensor([[-1., 1.], [0., -2.]], dtype=torch.double)
+answer = solve(Q=q, device="cpu", seed=7)
+x = answer.best_solution.double()
+assert (x @ q @ x).item() == answer.best_energy.item() == -2
+print(torchising.__file__, x.tolist(), answer.best_energy.item())
+PY
+```
+
+The QUBO has tied minima. Check the score rather than a specific bit string.
+`-I` ignores the current directory and `PYTHONPATH`. Check that the printed
+module is in the new environment's site-packages. Avoid editable installs
+for these checks. The additional router is explicit through
+`torchising.recommend.solve`.
 
 ## Run this checkout
 
-In a fresh environment with Python 3.10+ and a compatible PyTorch build,
-run these commands at the repository root. Native extensions require
-Python headers and C/C++ compilers. The examples also work on CPU without
-extensions and skip unsupported native operations.
+For scripts and tests, use a source checkout. In a fresh environment with
+PyTorch, use these commands **instead of** the Git installation above.
+If you already have the branch checked out, start at the install command.
 
 ```sh
+git clone --branch cliecy/torchising-frontier --single-branch https://github.com/cliecy/TorchIsing.git
+cd TorchIsing
 python -m pip install .
 python -I examples/frontier_start.py
 python -I examples/frontier_tasks.py
+python -I review/gate/gate.py
 ```
 
-The first example checks the returned assignments against the input.
-The second covers black-box optimization, bounds and sparse graphs.
-Automatic routing is opt-in through `torchising.recommend.solve`.
+The examples check original objectives and cover low-rank search, black-box
+queries, bounds and sparse graphs. Python 3.10+, PyTorch ≥2.3 and NumPy ≥1.24
+are required. Install C/C++ compilers and Python headers before building for
+native CPU search. Add `--require-native` to the gate to check all seven
+extensions. Without them, eager CPU search remains available but some sparse
+operations are unavailable. Use `python -m pip install ".[test]"` for pytest
+and SciPy. Fused NVIDIA paths need a compatible driver, CUDA PyTorch, Triton
+and SM80+. For optional CUDA 12 graph routines use
+`python -m pip install ".[sparse-gpu]"` (CuPy and SciPy).
+
+For fixed factors and changing costs see [Flux and Edge](docs/flux_edge.md).
+For independently measured square layouts see [compact transfer](examples/compact_layout.md).
+For an offline check of a separate external solver see [sbcheck](sbcheck/README.md).
 
 ## Install the tagged release
 
@@ -32,16 +79,18 @@ Requires Python 3.10+ and PyTorch (with a CUDA build and compatible Triton for t
 python -m pip install "git+https://github.com/cliecy/TorchIsing.git@v0.4.0"
 ```
 
-For local development and tests:
+For local development and tests of that tag in a separate environment:
 
 ```sh
-git clone https://github.com/cliecy/TorchIsing.git
+git clone --branch v0.4.0 https://github.com/cliecy/TorchIsing.git
 cd TorchIsing
 python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
 ## Quick start
+
+The sparse CPU example requires the native extension.
 
 ```python
 import torch
