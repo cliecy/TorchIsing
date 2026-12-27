@@ -8,6 +8,28 @@ from torchising.cut_mosaic import MosaicCut
 
 
 class TestMosaic(unittest.TestCase):
+    def test_archive_across_restart_cpu(self):
+        # Stub only graph upload and population generation. Keep the real
+        # IslandCut archive, original-edge verifier and MosaicCut policy.
+        from unittest.mock import patch
+
+        def population(job, rng, seed, parents):
+            x = np.array([0, int(job._mode == "swell")], dtype=np.uint8)
+            return [x], [3 * int(x[1])]
+
+        with patch("torchising.cut_islands.QuickCut") as upload, patch(
+            "torchising.cut_islands.IslandCut._population", population
+        ):
+            upload.return_value._device = "cpu"
+            p = MosaicCut(([0, 1, 1], [1, 0, 1]), [4, -1, 7], n=2)
+            for i in range(9):
+                ans = p.step(i)
+                self.assertEqual(ans.best_energy.item(), 3)
+                self.assertNotEqual(*ans.best_solution.tolist())
+                ans.best_solution.zero_()
+            self.assertEqual(p.last_move, "wide")
+            self.assertEqual(p._live._pool[0][0], 0)
+
     def test_invalid(self):
         with self.assertRaises(ValueError):
             MosaicCut(([0], [1]), [0.25], n=2)
