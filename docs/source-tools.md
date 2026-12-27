@@ -9,6 +9,7 @@ incompatible machines.
 
 | Tool | First command from the source root | Scope |
 |---|---|---|
+| [Integer COO](../research/field_coo/README.md) | Follow the manual build and smoke test in the guide | Linux C++17, NumPy, up to 1024 binary variables, dense internal storage |
 | [Integer cuts](../tools/forest/README.md) | `cd tools && g++ -std=c++17 -O3 -shared -fPIC forest/chain.cpp -o forest/chain.so && g++ -std=c++17 -O3 -shared -fPIC forest/cut.cpp -o forest/envelope.so && python -m forest.demo` | Linux C++17, signed graph search and two-parent fusion |
 | [Fixed forest](../research/block_forest/README.md) | `cd research/block_forest && c++ -std=c++17 example.cpp -o example && ./example` | Exact integer Ising updates on fixed forests |
 | [Low-rank replay](../lrcheck/README.md) | `python -I lrcheck/sample.py` | Installed branch, CPU score checks. Separate Linux memory example |

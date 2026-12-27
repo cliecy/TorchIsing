@@ -20,6 +20,8 @@ default branch. For the older stable code see [v0.4.0](#install-the-tagged-relea
   not select these algorithms.
 - Want runnable scripts? [Clone the branch](#run-this-checkout) and open
   [examples](examples/README.md). Standalone tools have separate builds.
+  For signed integer binary objectives with linear costs, see the experimental
+  [COO search](research/field_coo/README.md) (manual Linux C++17 build, dense storage).
 
 ## Install the branch
 
