@@ -110,6 +110,11 @@ class Flux:
     No time, optimality, or distributional guarantee.
     """
 
+    _audit_type = Audit
+
+    def _covariance(self):
+        return self._a.mT @ self._a
+
     @torch.no_grad()
     def __init__(self, V, *, seed=0, device="cuda", backend="auto"):
         start = perf_counter()
@@ -154,12 +159,12 @@ class Flux:
         self._d = self._a.square().sum(2)
         if not self._d.amax() <= 2**20:
             raise ValueError("invalid or oversized factors")
-        self._audit = Audit(self._v, self._compiled)
+        self._audit = self._audit_type(self._v, self._compiled)
         self._center = 0.5 * self._a.sum(1)
         self._norm = self._d.mean(1, keepdim=True)
         self._spiky = bool((self._d.amax(1) > 32 * self._norm[:, 0]).any())
         with torch.autocast(device_type=device.type, enabled=False):
-            gram = self._a.mT @ self._a
+            gram = self._covariance()
             gram *= (k / n) / self._norm.clamp_min(1e-20)[:, :, None]
         self._basis = None
         if ((gram - torch.eye(k, device=device)).square().sum((1, 2)) > 0.36).any():
@@ -184,6 +189,9 @@ class Flux:
         self._reuse = True
         self.setup_time = perf_counter() - start
 
+    def _field(self, y):
+        return _dot(y, self._a.mT)
+
     def _price(self, w, y, steps):
         a, d = self._a, self._d
         c = w - 0.5 * d
@@ -191,7 +199,7 @@ class Flux:
         scale = (w.abs().mean(1, keepdim=True) + self._norm).clamp_min(1e-20)
         anchor = None
         if (scale > 4 * self._norm).any():
-            centered = (c + _dot(self._center, a.mT)).abs().mean(1, keepdim=True)
+            centered = (c + self._field(self._center)).abs().mean(1, keepdim=True)
             mask = centered < 0.25 * scale
             if steps == self._passes:
                 y = torch.where(mask, self._center, y)
@@ -215,7 +223,7 @@ class Flux:
                 * end
                 * (0.08 / end) ** ((steps - t - 1) / max(1, self._passes - 1))
             )
-            p = torch.sigmoid(-(c + _dot(y, a.mT)) / temp)
+            p = torch.sigmoid(-(c + self._field(y)) / temp)
             stiffness = (d * p * (1 - p)).sum(1, keepdim=True) / (k * temp)
             rhs = _dot(p, a) - y
             if anchor is not None:
