@@ -95,3 +95,19 @@ Implemented in [`torchising/colored.py`](../torchising/colored.py) for `device="
 - **FP32 rounding and drift**: incremental updates of $z$ accumulate rounding error in FP32. The [audit](benchmarks.md#fp32-precision-and-objective-scale) followed 128- and 512-variable problems for up to 200,000 steps. Small-integer inputs had zero error. Standard-normal inputs had errors up to about $2 \times 10^{-4}$ and no changed accept decision along the traced paths. A stress input that accepts far more moves changed 12 decisions in 12 million, without a systematic quality loss. Validate other sizes, coefficient ranges and longer runs in FP64 on CPU.
 - **Objective scale**: dense and low-rank kernels always cool from 1 to 0.001, so multiplying an objective changes the search. In the audit FP32 and FP64 shifted together, which makes this a temperature effect, not a precision effect. Sparse solvers scale temperature with the interactions and were unaffected, except that multiplying by 0.1 makes integer weights fractional and disables the parity certificate.
 - **Optimality**: except when `parity_certificate` is `True` on eligible sparse instances, TorchIsing is a heuristic solver with no general optimality guarantee.
+
+### Binary anchor search
+
+Run [the example](../examples/binary_anchor.py) with an installed package.
+Import `optimize_anchor` from `torchising.binary_anchor`. A callback takes
+one fresh length-n integer bit vector and returns one finite scalar to maximize.
+Negate a cost for minimization. LocalRidge proposes additions and removals,
+occasionally combining promising edits. The result contains the first measured
+maximum (`best`, a length-n list), its `value` and `calls`.
+
+Allow `initial + 4 * rounds` distinct evaluations per run (24 + 40 by
+default), at most 2ⁿ. A callback error or nonfinite reward aborts the run.
+Count all attempted calls externally, including failures. A new invocation
+starts over and can pay for the same inputs again. Use deterministic,
+well-scaled rewards and moderate dimensions (quadratic storage). Strong
+interactions can defeat local predictions. There is no guaranteed hit.

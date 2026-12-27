@@ -66,6 +66,7 @@ and SM80+. For optional CUDA 12 graph routines use
 `python -m pip install ".[sparse-gpu]"` (CuPy and SciPy).
 
 For fixed factors and changing costs see [Flux and Edge](docs/flux_edge.md) or [Pulse](docs/flux_pulse.md).
+For a deterministic binary reward, try [anchor search](examples/binary_anchor.py). Run `python -I examples/binary_anchor.py` from the checkout after installation.
 For independently measured square layouts see [compact transfer](examples/compact_layout.md).
 For an offline check of a separate external solver see [sbcheck](sbcheck/README.md).
 
