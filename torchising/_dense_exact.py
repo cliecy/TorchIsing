@@ -124,6 +124,7 @@ class ScreenedDense:
         self.exact = None
         self.promotions = 0
         self.certifications = 0
+        self.residuals = 0
         self.selective = False
         self.isolated = 0
         self._last = {}
@@ -239,9 +240,23 @@ class ScreenedDense:
                 self.certifications += 1
                 integers = [int(Fraction(rows[ids[i]][1]) * _UNIT) for i in missing]
             else:
-                _, integers = self.exact._score(
-                    torch.stack([near[i] for i in missing]), active
+                pool = torch.stack([near[i] for i in missing])
+                integers = None
+                # Native CPU bins avoid an extra pass for small pools.
+                small_native = (
+                    self.matrix.device.type == "cpu"
+                    and _native_bins is not None
+                    and len(pool) < 4
                 )
+                if active is None and len(self.matrix) >= 256 and not small_native:
+                    from ._dense_residual import score
+
+                    integers = score(self.matrix, self.field, pool)
+                if integers is None:
+                    _, integers = self.exact._score(pool, active)
+                else:
+                    self.residuals += 1
+                    on_grid = True
             values.update((ids[i], v) for i, v in zip(missing, integers))
         self._last = {} if on_grid else {name: values[name] for name in ids[:128]}
         idx = choose(range(len(ids)), key=lambda i: values[ids[i]])

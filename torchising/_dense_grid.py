@@ -45,10 +45,13 @@ def certified(matrix, field):
         top = max(r[0] for r in ranges)
         bottom = min(r[1] for r in ranges)
         return top != -2048 and top + 1 - bottom <= budget
-    limits = torch.stack([y for x in parts for y in torch.aminmax(x)]).tolist()
+    if matrix.is_cuda and n >= 4:
+        limits = [torch.linalg.vector_norm(x, ord=math.inf).item() for x in parts]
+    else:
+        limits = torch.stack([y for x in parts for y in torch.aminmax(x)]).tolist()
     if not all(map(math.isfinite, limits)):
         return False
-    if field is not None and limits[2:] == [0.0, 0.0]:
+    if field is not None and not any(limits[1:] if len(limits) == 2 else limits[2:]):
         # The per-word bit check below still rejects a flushed tiny field.
         budget = 53 - (n * n - 1).bit_length()
     largest = max(map(abs, limits))
@@ -61,6 +64,17 @@ def certified(matrix, field):
     for x in parts:
         for block in x.view(-1).split(1 << 21):
             # Compare *bits* so flushing a subnormal cannot certify it.
-            back = block.mul(scale).round_().mul_(unit)
-            ok.logical_and_((back.view(torch.int64) == block.view(torch.int64)).all())
+            if matrix.is_cuda and n >= 4:
+                magic = 1.5 * 2.0**52 * unit
+                back = block.add(magic).sub_(magic)
+                words = block.view(torch.int64)
+                ok = (
+                    ok
+                    & ((back.view(torch.int64) == words) | (words == -(1 << 63))).all()
+                )
+            else:
+                back = block.mul(scale).round_().mul_(unit)
+                ok.logical_and_(
+                    (back.view(torch.int64) == block.view(torch.int64)).all()
+                )
     return bool(ok)

@@ -45,3 +45,24 @@ apply. Signed zeros contribute nothing. No scan result is reused.
 When the field is identically zero, C can omit all n field terms. The
 portable check still tests every field bit even if a reduction flushes
 subnormals. This matters for power-of-two n, especially 8192.
+
+## Sparse exceptions on promoted pools
+
+If the whole grid fails, a second, lazy check can mask up to 64 directed
+entries across matrix and field. It tries pools of at most 128 finalists
+for n >= 256, excluding active-row scoring and small native CPU pools
+(fewer than four). Sampling only proposes a scale. Every on-grid term is
+checked, with the same partial-sum bound using n²+n terms. On CUDA for
+n >= 4, adding and subtracting 1.5 × 2^52 grid units rounds within one
+binade. Signed zero contributes nothing. The residual grid exponent is
+clamped before subtracting the bit budget, so conversion to 2^-1074 units
+always shifts left. Each off-grid word contributes its signed integer
+times x_i x_j or x_j, without folding opposite directions.
+
+Larger exception sets and unsupported layouts fall back to integer bins.
+Nonfinite coefficients are invalid. Equal keys retain input order with
+the incumbent first. No certification is performed on import. Count
+first-use device operations and failed grid checks in end-to-end latency.
+A failed check can add work. To exercise CPU paths from an installed
+wheel, run `python -I -m pytest --import-mode=importlib tests/test_dense_residual.py`
+and `python -I examples/dense_checkpoints.py` from the checkout.
