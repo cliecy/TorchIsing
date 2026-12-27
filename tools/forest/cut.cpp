@@ -168,64 +168,98 @@ struct Stream {
     return state;
   }
 };
-extern "C" int propose(int n, int m, const int *i, const int *j, const int *w,
-                       int sign, uint64_t seed, Byte *out, int rounds,
-                       int warm) try {
-  Stream rng{seed ? seed : 1};
-  for (int k = 0; k < 8; k++)
-    rng.next();
-  vector<int> order(n), ptr(n + 1), field(n);
-  vector<Byte> bits(n);
-  iota(order.begin(), order.end(), 0);
-  for (int a = n - 1; a > 0; a--)
-    swap(order[a], order[rng.next() % (a + 1)]);
-  for (int a = 0; a < n; a++)
-    bits[a] = warm ? out[a] : rng.next() >> 63;
-  double sq = 0;
-  int val = 0;
-  for (int k = 0; k < m; k++)
-    if (i[k] != j[k] && w[k]) {
-      ptr[i[k] + 1]++;
-      ptr[j[k] + 1]++;
-      sq += w[k] * w[k];
-      val += sign * w[k] * (bits[i[k]] != bits[j[k]]);
-    }
-  partial_sum(ptr.begin(), ptr.end(), ptr.begin());
+// A proposal can be resumed at any sweep boundary. The one-shot API
+// below uses the same state and transition rules.
+struct Proposal {
   struct Arc {
     int v, w;
   };
-  vector<Arc> adj(ptr[n]);
-  auto cur = ptr;
-  for (int k = 0; k < m; k++)
-    if (i[k] != j[k] && w[k]) {
-      int u = i[k], v = j[k], c = sign * w[k];
-      adj[cur[u]++] = {v, c};
-      adj[cur[v]++] = {u, c};
-      field[u] += (1 - 2 * bits[v]) * c;
-      field[v] += (1 - 2 * bits[u]) * c;
-    }
+  Stream rng;
+  vector<int> order, ptr, field;
+  vector<Byte> bits, peak;
+  vector<Arc> adj;
+  int val = 0, best = INT32_MIN, t = 0;
   double table[2048];
-  double heat = sqrt(2 * sq / max(1, n)) * (warm ? .19 : .48);
-  for (int k = 0; k < 2048; k++)
-    table[k] = log((k + .5) / 2048.) * heat;
-  int best = INT32_MIN;
-  for (int t = 0; t < rounds + 4; t++) {
-    double f = double(max(0, rounds - t)) / rounds;
-    for (int a : order) {
-      int delta = 1 - 2 * bits[a], gain = delta * field[a];
-      if (gain <= f * table[rng.next() >> 53])
-        continue;
-      val += gain;
-      bits[a] ^= 1;
-      for (int z = ptr[a]; z < ptr[a + 1]; z++)
-        field[adj[z].v] -= 2 * delta * adj[z].w;
-    }
-    if (val > best) {
-      best = val;
-      copy(bits.begin(), bits.end(), out);
+  Proposal(int n, int m, const int *i, const int *j, const int *w, int sign,
+           uint64_t seed, const Byte *start)
+      : rng{seed ? seed : 1}, order(n), ptr(n + 1), field(n), bits(n), peak(n) {
+    for (int k = 0; k < 8; k++)
+      rng.next();
+
+    iota(order.begin(), order.end(), 0);
+    for (int a = n - 1; a > 0; a--)
+      swap(order[a], order[rng.next() % (a + 1)]);
+    for (int a = 0; a < n; a++)
+      bits[a] = start ? start[a] : rng.next() >> 63;
+    double sq = 0;
+
+    for (int k = 0; k < m; k++)
+      if (i[k] != j[k] && w[k]) {
+        ptr[i[k] + 1]++;
+        ptr[j[k] + 1]++;
+        sq += w[k] * w[k];
+        val += sign * w[k] * (bits[i[k]] != bits[j[k]]);
+      }
+    partial_sum(ptr.begin(), ptr.end(), ptr.begin());
+    adj.resize(ptr[n]);
+    auto cur = ptr;
+    for (int k = 0; k < m; k++)
+      if (i[k] != j[k] && w[k]) {
+        int u = i[k], v = j[k], c = sign * w[k];
+        adj[cur[u]++] = {v, c};
+        adj[cur[v]++] = {u, c};
+        field[u] += (1 - 2 * bits[v]) * c;
+        field[v] += (1 - 2 * bits[u]) * c;
+      }
+    double heat = sqrt(2 * sq / max(1, n)) * (start ? .19 : .48);
+    for (int k = 0; k < 2048; k++)
+      table[k] = log((k + .5) / 2048.) * heat;
+  }
+  void advance(int rounds, int batch) {
+    const int stop = t + min(batch, rounds + 4 - t);
+    for (; t < stop; t++) {
+      double f = double(max(0, rounds - t)) / rounds;
+      for (int a : order) {
+        int delta = 1 - 2 * bits[a], gain = delta * field[a];
+        if (gain <= f * table[rng.next() >> 53])
+          continue;
+        val += gain;
+        bits[a] ^= 1;
+        for (int z = ptr[a]; z < ptr[a + 1]; z++)
+          field[adj[z].v] -= 2 * delta * adj[z].w;
+      }
+      if (val > best) {
+        best = val;
+        peak = bits;
+      }
     }
   }
-  return best * sign;
+};
+extern "C" int propose(int n, int m, const int *i, const int *j, const int *w,
+                       int sign, uint64_t seed, Byte *out, int rounds,
+                       int warm) try {
+  if (rounds < 1 || rounds > 8192) return INT32_MIN;
+  Proposal q(n, m, i, j, w, sign, seed, warm ? out : nullptr);
+  q.advance(rounds, rounds + 4);
+  copy(q.peak.begin(), q.peak.end(), out);
+  return q.best * sign;
 } catch (...) {
   return INT32_MIN;
+}
+
+extern "C" int stall_parent_abi() { return 1; }
+extern "C" Proposal *new_parent(int n, int m, const int *i, const int *j,
+                                const int *w, int sign, uint64_t seed) try {
+  return new Proposal(n, m, i, j, w, sign, seed, nullptr);
+} catch (...) {
+  return nullptr;
+}
+extern "C" void drop_parent(Proposal *p) { delete p; }
+extern "C" int advance_parent(Proposal *p, int rounds, int batch, Byte *out) {
+  if (!p || !out || rounds < 1 || rounds > 8192 || batch < 1) return -1;
+  p->advance(rounds, batch);
+  if (p->t < rounds + 4)
+    return 0;
+  copy(p->peak.begin(), p->peak.end(), out);
+  return 1;
 }

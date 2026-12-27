@@ -158,3 +158,38 @@ combine 不写回搜索，返回原始目标、独立位串、相对第一亲本
 160 遍，另一轮从当前最佳低温回热64遍，各加四遍贪心。用2048档对数分位近似
 接受阈值，不提供无偏采样。与当前最佳对齐全局翻转后重组，隔轮用上一候选引导。
 只保留严格改善。局部图与残量每轮重建。显式 combine 不依赖自动续算条件。
+
+## 停滞后延长亲本搜索
+
+`forest.stall.StallChain` 是可选的 CutChain 子类，使用相同的两个库、输入、
+step 和 poll。原有 Chain 和 CutChain 不变。
+
+```python
+import numpy as np
+from forest.stall import StallChain
+
+i = np.arange(120)
+j = (i + 1) % len(i)
+w = np.resize([-1, 3, 51, -19], len(i))
+with StallChain(len(i), (i,j), w, seed=88) as search:
+    for _ in range(20):
+        result = search.poll()
+        if result is not None:
+            score, x = result
+            assert score == w[x[i] != x[j]].sum()
+            print(score)
+```
+
+首答、前四次重组和不使用重组的图沿用原链。若连续两次重组没有严格
+改善，暂停原来的短重启和回温，改用更长的独立起点产生一个挑战解，再与
+已保存的最优解重组。改善后恢复原流程。没有从外部注入初始解。
+长亲本退火1400轮，另加四轮贪心。每次调用最多推进120万除以
+点数加边数六分之一的轮数（至少一轮），保留 CSR、场、当前位串、峰值、
+温度位置和随机状态。只有完成的长亲本参与重组，期间 step 返回当前
+最佳副本，poll 返回 None。请重新构建 envelope.so。此为工作量估计，
+流和单轮更新仍不可中断，不保证硬时限。实际收益依结构和预算而异。
+
+此选项适合能让长亲本完成的预算。短时或部分图上可能落后于 CutChain。
+每次更换构建请退出旧进程，在独立目录重编两个库后重新启动 Python。
+StallChain 检查新增的 ABI 标记，旧库仍可供原入口使用。请串行调用，
+用 with 释放未完成的亲本。不要将 step 次数当成完成的重组次数。
