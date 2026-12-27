@@ -1,5 +1,7 @@
 # TorchIsing 快速开始
 
+[合成配对自验与七项扩展检查](docs/paired.md) · [可选外部积分器诊断](sbcheck/README.md)
+
 在当前源码根目录使用 Python 3.10 以上版本，建议 3.12。以下命令适用于 Linux 或 macOS。用新环境避免同名旧版覆盖本次安装。
 
 ```sh

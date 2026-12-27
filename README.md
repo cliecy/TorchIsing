@@ -3,6 +3,7 @@
 Experimental classical simulated annealing for Ising, QUBO, sparse graphs, and batches of factorization machines. Native CPU (C), Apple Metal (MPS), and NVIDIA CUDA (Triton) kernels operate directly on dense matrices or low-rank factors with no external solver services.
 
 [中文快速开始](START-zh.md) · [Solver selection](docs/integration.md)
+[Paired synthetic checks](docs/paired.md) · [Optional external solver diagnostic](sbcheck/README.md)
 
 ## Run this checkout
 
