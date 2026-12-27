@@ -1,3 +1,14 @@
 include examples/qubo_blocks.py
 include examples/qubo_proof.py
 include tools/cube/__init__.py tools/cube/exact.py tools/cube/exact.cpp
+
+# Support files for tests shipped in the sdist. None are wheel packages.
+include tests/conftest.py
+include benchmarks/__init__.py benchmarks/public_data.py benchmarks/unseen.py
+include benchmarks/budget.py benchmarks/budget_report.py benchmarks/precision.py benchmarks/precision.c
+include benchmarks/factor_prefix_check.py benchmarks/low_rank_domain.py benchmarks/stream_trial.py benchmarks/v0.py
+include benchmarks/ttt/__init__.py benchmarks/ttt/adapters.py benchmarks/ttt/problems.py benchmarks/ttt/timing.py
+include benchmarks/ttt/report.py benchmarks/ttt/extension.py benchmarks/ttt/feasibility.py
+include benchmarks/ttt/acquisition/__init__.py benchmarks/ttt/acquisition/online.py benchmarks/ttt/acquisition/verify.py
+include review/gate/wheel_tests.py
+include experiments/validation/scorecard.csv

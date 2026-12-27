@@ -115,6 +115,31 @@ regular development suite can use an editable install in a separate venv.
 python -I -m pytest --import-mode=importlib -q -rs tests/test_recommend.py tests/test_layout_compact.py
 ```
 
+### Check the full test suite against a wheel
+
+From a trusted checkout, build with `python -m pip install build` and
+`python -m build` (wheel from sdist). In a fresh venv with the matching
+PyTorch installed, run the following from the checkout or unpacked sdist
+with a single matching wheel in `dist/`. The test extra requires pytest and SciPy.
+
+```sh
+python -m pip install pytest scipy dist/*.whl
+python -I review/gate/wheel_tests.py --collect-only tests
+python -I review/gate/wheel_tests.py
+```
+
+The runner checks the imported package against the venv's installed file
+list and stages the tests, selected helpers and public scorecard in a
+temporary directory without package sources. It accepts pytest arguments
+relative to that directory. Optional backends and comparator libraries may
+skip tests. Check native availability separately with
+`python -I review/gate/gate.py --require-native` from the checkout.
+
+A bare isolated pytest run with importlib mode omits the checkout and
+`tests/` from the import path. Some tests import `benchmarks` or
+`test_devices` from those directories. They ship as test support in the
+sdist and are unnecessary for normal wheel use.
+
 ## Install the tagged release
 
 The tag below predates the additional interfaces in this checkout.
