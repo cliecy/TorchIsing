@@ -112,3 +112,5 @@ The [standalone integer tool](../tools/forest/README.md) uses an explicit
 Linux C++17 build outside the Python package. Choose Chain for incremental
 annealing or CutChain for optional two-parent fusion. The minimum cut
 optimizes a lower bound on improvement, not the original global objective.
+
+For small-separator integer cuts and an anchored QUBO reduction see [block certificates](cut_blocks.md).
