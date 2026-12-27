@@ -114,3 +114,12 @@ annealing or CutChain for optional two-parent fusion. The minimum cut
 optimizes a lower bound on improvement, not the original global objective.
 
 For small-separator integer cuts and an anchored QUBO reduction see [block certificates](cut_blocks.md).
+
+[FlashCut](cut_flash.md) has an optional CPU opening. Wide weights or missing
+`_flash` require `_opening` for the general opening. Without either, that
+step raises RuntimeError. Run `python -I review/gate/gate.py --require-native`
+from the checkout after installation to import all eight extensions. CPU
+checks do not exercise CUDA continuation.
+
+Source-only tools include [bounded block proofs](../tools/cube/README.md)
+and [grouped ridge checks](../research/selection_channels/README.md).

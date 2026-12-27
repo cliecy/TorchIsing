@@ -67,7 +67,7 @@ def setup():
     )
     native = {
         n: importlib.util.find_spec("torchising._" + n) is not None
-        for n in ["native", "breakout", "structure", "flow", "opening", "sprint", "dense_bins"]
+        for n in ["native", "breakout", "structure", "flow", "opening", "sprint", "dense_bins", "flash"]
     }
     report["native"] = native
     if args.require_native:

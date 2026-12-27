@@ -14,7 +14,7 @@ python -I benchmarks/paired.py factor --device cpu --weak
 python -I benchmarks/paired.py layout --device cpu --pairs 2
 ```
 
-The optional gate above imports the seven baseline compiled modules. Without C/C++
+The optional gate above imports the eight compiled modules. Without C/C++
 compilers omit `--require-native`. The cut pair needs both native and breakout.
 CPU dense can fall back to eager PyTorch. Check its backend in each record.
 For a visible SM80+ CUDA GPU and compatible PyTorch/Triton, try

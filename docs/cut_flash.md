@@ -33,7 +33,7 @@ before comparing end-to-end times. Cold driver and JIT startup can dominate.
 
 For an installed build use `python -m pip install .` from a clean checkout
 with C++ and Python headers. Check `python -I -c "import torchising._flash"`
-separately from the seven baseline gate checks. The conditional opening
+or run `python -I review/gate/gate.py --require-native` for all eight modules. The conditional opening
 needs `_opening`. If unavailable on that route, the first step raises
 RuntimeError. Wide weights can bypass annealing. A cold first batch or
 a short deadline can favor the simpler opening. No universal speedup.

@@ -69,7 +69,7 @@ python -I review/gate/gate.py
 ```
 
 测试可用 `python -m pip install ".[test]"` 安装 pytest 和 SciPy。
-给 gate 加 `--require-native` 会要求七项基础扩展，另见 [FlashCut](docs/cut_flash.md)。请保存 git rev-parse HEAD 的输出。wheel 安装 torchising，
+给 gate 加 `--require-native` 会要求八项原生扩展，另见 [FlashCut](docs/cut_flash.md)。请保存 git rev-parse HEAD 的输出。wheel 安装 torchising，
 sdist 含构建源码和测试文件。两者都不提供完整指南、示例、gate 或比较脚本，
 这些需要同一提交的源码。
 
