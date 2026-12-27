@@ -14,5 +14,6 @@ setup(
         Extension("torchising._flow", ["torchising/flow.cpp"], optional=True),
         Extension("torchising._opening", ["torchising/opening.cpp"], optional=True),
         Extension("torchising._sprint", ["torchising/sprint.cpp"], optional=True),
+        Extension("torchising._flash", ["torchising/flash.cpp"], optional=True),
     ]
 )

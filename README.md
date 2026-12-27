@@ -94,7 +94,7 @@ comparison scripts. Keep a checkout at the recorded commit for those.
 The examples check original objectives and cover low-rank search, black-box
 queries, bounds and sparse graphs. Python 3.10+, PyTorch ≥2.3 and NumPy ≥1.24
 are required. Install C/C++ compilers and Python headers before building for
-native CPU search. Add `--require-native` to the gate to check all seven
+native CPU search. Add `--require-native` to the gate to check the seven baseline
 extensions. Without them, eager CPU search remains available but some sparse
 operations are unavailable. Use `python -m pip install ".[test]"` for pytest
 and SciPy. Fused NVIDIA paths need a compatible driver, CUDA PyTorch, Triton

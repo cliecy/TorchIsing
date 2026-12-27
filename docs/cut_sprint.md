@@ -45,3 +45,5 @@ opening requires `_opening`. Without those extensions the package remains
 importable, but the respective searches are unavailable. The default
 device requests CUDA continuation, even though the first answer is on CPU.
 Use a new object when changing the graph. Each path step may repeat a score.
+
+For an optional randomized CPU opening see [FlashCut](cut_flash.md).
