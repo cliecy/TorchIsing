@@ -13,6 +13,8 @@ root = Path(os.environ.get("WORK", Path(__file__).parent / "out")).resolve()
 
 
 def invoke(*args, valid=True):
+    if args[0] == "solve" and os.environ.get("TEST_AXIS") and args[-1] != "--axis":
+        args += ("--axis",)
     p = subprocess.run([root / args[0], *args[1:]], check=False, capture_output=True)
     if p.returncode != (0 if valid else 1):
         raise RuntimeError((args, p.returncode, p.stderr))
@@ -172,6 +174,20 @@ def run_checks():
         invoke("check", src, dst)
         assert dst.read_bytes()[24:] == bytes([1])*n
         dst.unlink()
+    # Equal rows reduce to a cardinality objective. Verify both
+    # orientations of a dominant axis against all possible counts.
+    for k in (4, 8, 32, 64):
+        n = 8193
+        offset = -127.25
+        w = -2345.25
+        for sign in (-1, 1):
+            src.write_bytes(pack(1, n, k, [offset]+[w]*n+([0]*(k-1)+[sign])*n))
+            invoke("solve", src, dst, "16", "--axis")
+            invoke("check", src, dst)
+            data = dst.read_bytes()
+            best = min(offset+w*j+j*(j-1)/2 for j in range(n+1))
+            assert struct.unpack_from("<d",data,16)[0] == best
+            dst.unlink()
     for arg in ["", "-1", "abc", "1z", "4097", "4294967296"]:
         invoke("solve", src, dst, arg, valid=False)
     for seed in ["", "-1", "4294967296"]:
@@ -180,7 +196,7 @@ def run_checks():
     invoke("solve", src, "", valid=False)
     invoke("check", src, "", valid=False)
     print(
-        "230 valid rows passed, 112 enumerated, 7 ranks, malformed and boundary checks passed"
+        "238 valid rows passed, 112 enumerated, 8 cardinality oracles, malformed and boundary checks passed"
     )
 
 

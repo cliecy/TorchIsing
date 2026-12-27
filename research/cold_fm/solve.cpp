@@ -84,7 +84,78 @@ template<int K> struct Row {
         }
         x=saved;
     }
-    void improve(int replicas,unsigned seed){
+    // Two power iterations on a short strided sample, seeded by its
+    // largest row. The current signed sum need not reveal a dominant mode.
+    double axis(D& u) const {
+        const int k=K?K:dim;
+        int stride=std::max(1,n/384);
+        double largest=0,total=0;
+        for(int i=0;i<n;i+=stride) {
+            auto a=v+i*k;
+            double s=dot(a,a,k);
+            total+=s;
+            if(s>largest) {largest=s;std::copy_n(a,k,u.begin());}
+        }
+        if(!largest) return 0;
+        D p(k);
+        double energy=0;
+        for(int it=0;it<3;it++) {
+            double norm=std::sqrt(dot(u.data(),u.data(),k));
+            if(!(norm>0)) return 0;
+            for(double& t:u) t/=norm;
+            energy=0;
+            std::fill(p.begin(),p.end(),0);
+            for(int i=0;i<n;i+=stride){
+                auto a=v+i*k;
+                double q=dot(a,u.data(),k);
+                energy+=q*q;
+                add(p.data(),a,q,k);
+            }
+            if(it<2) u.swap(p);
+        }
+        return energy/total;
+    }
+    // Solve for the price along a unit direction. On the positive ray
+    // each switch subtracts |q| from the projected sign sum. Estimate
+    // switches on a bounded sample, retaining the full initial intercept.
+    double balance(D& u) {
+        const int k=K?K:dim;
+        double rhs=dot(z.data(),u.data(),k);
+        if(rhs<0) {for(double& a:u) a=-a;rhs=-rhs;}
+        const int stride=std::max(1,n/32768);
+        D gain,cut;
+        gain.reserve(n/stride+1);cut.reserve(n/stride+1);
+        for(int i=0;i<n;i+=stride){
+            double q=dot(u.data(),v+i*k,k);
+            if((q>0 && x[i]) || (q<0 && !x[i])) {
+                gain.push_back(std::abs(q)*stride);
+                cut.push_back(std::abs(h[i]/q));
+            }
+        }
+        double lo=0,hi=rhs;
+        for(int iter=0;iter<32;iter++){
+            double mid=.5*(lo+hi),sum=0;
+            #pragma omp simd reduction(+:sum)
+            for(size_t j=0;j<gain.size();j++) sum+=cut[j]<=mid?gain[j]:0;
+            if(sum+mid<rhs) lo=mid; else hi=mid;
+        }
+        return .5*(lo+hi);
+    }
+
+    // Degenerate ties can round an entire block to the same sign. A
+    // single streaming coordinate pass can repair a large imbalance.
+    void repair(){
+        const int k=K?K:dim;
+        double residual=0;
+        for(int j=0;j<k;j++) residual+=(z[j]-y[j])*(z[j]-y[j]);
+        if(residual<=100*mean_norm) return;
+        for(int i=0;i<n;i++){
+            auto u=v+i*k;
+            double delta=(1-2*x[i])*(h[i]+dot(z.data(),u,k))+.5*dot(u,u,k);
+            if(delta<0) flip(i);
+        }
+    }
+    void improve(int replicas,unsigned seed,bool enhanced){
         const int k=K?K:dim;
         int m=std::min(n,k>12?(n>8192?320:384):256);
         // Large coherent fields may conceal a narrow transition around
@@ -95,6 +166,7 @@ template<int K> struct Row {
             double dev=0;
             for(int i=0;i<n;i++) dev+=std::abs(h[i]+dot(center.data(),v+i*k,k));
             if(dev<.2*n*scale) {
+                if(enhanced && k>12 && n>8192) m=448;
                 y=center;
                 scale=std::max(dev/n,1e-12*mean_norm);
                 double mass=0;
@@ -118,7 +190,33 @@ template<int K> struct Row {
             if(dot(y.data(),y.data(),k)>.005*k*scale*scale)
                 std::fill(y.begin(),y.end(),0);
         }
-        if(!small && dot(y.data(),y.data(),k)==0) {
+        D mode(enhanced?k:0);
+        bool strong=enhanced && !small && k>=4 && dot(y.data(),y.data(),k)==0 && axis(mode)>.42;
+        if(strong) {
+            // Start with a sampled directional price in highly imbalanced
+            // cases. Linearize the weaker modes around that price.
+            double price=0;
+            if(std::abs(dot(z.data(),mode.data(),k))>3*std::sqrt(n*mean_norm))
+                price=balance(mode);
+            if(price) {
+                for(int j=0;j<k;j++) y[j]=price*mode[j];
+                width=.044*scale;
+            } else {
+                D matrix(k*k);
+                int stride=std::max(1,n/16384);
+                double t=.042*scale;
+                for(int j=0;j<k;++j) matrix[j*k+j]=1;
+                y=z;
+                for(int i=0;i<n;i+=stride) {
+                    auto a=v+i*k;
+                    double s=h[i];
+                    if(std::abs(s)<t) for(int j=0;j<k;j++)
+                        add(matrix.data()+j*k,a,.5*stride*a[j]/t,k);
+                }
+                direction(matrix,y,k);
+                width=.019*scale;
+            }
+        } else if(!small && dot(y.data(),y.data(),k)==0) {
             for(int j=0;j<k;j++) y[j]=z[j]/curv;
             // Probe the curvature in the proposed direction. A dominant
             // mode can amplify the scalar estimate by as much as k.
@@ -190,6 +288,17 @@ template<int K> struct Row {
             direction(a,r,k);
             for(double entry:r) require(std::isfinite(entry),"unstable price step");
             double step=std::min(1.,t*std::sqrt(k/std::max(1e-50,dot(r.data(),r.data(),k))));
+            if(strong) {
+                // Bound the predicted change of margins, accounting
+                // for small transverse variance instead of using |r|.
+                double ss=0;
+                int stride=std::max(n/512,1);
+                for(int i=0;i<n;i+=stride) {
+                    double change=dot(v+i*k,r.data(),k);
+                    ss+=change*change;
+                }
+                step=std::min(1.,t/std::sqrt(std::max(ss*stride/n,1e-50)));
+            }
             for(int j=0;j<k;j++) y[j]+=step*r[j];
         };
         if(full_start) {
@@ -199,6 +308,22 @@ template<int K> struct Row {
             for(double t:{1.,.25,.07,.02}) newton(width*t);
         } else if(small) {
             for(double t:{.4,.2,.1,.05}) newton(scale*t);
+        } else if(strong) {
+            newton(.36*width);
+            if(width>.04*scale || dot(z.data(),z.data(),k)>4*n) {
+                width=.016*scale;
+                screen();
+            }
+            width*=.35;
+            // Keep dynamic corrections near the updated price. The
+            // signs of discarded rows are reflected in z before removal.
+            size_t count=0;
+            for(int i:ids) {
+                double s=h[i]+dot(v+i*k,y.data(),k);
+                if((s<0)!=x[i]) flip(i);
+                if(std::abs(s)<1.6*width) ids[count++]=i;
+            }
+            ids.resize(count);
         } else if(width>.04*scale || dot(z.data(),z.data(),k)>2*n) {
             for(double t:{.5,.25,.125}) newton(width*t);
             width=std::max(.025*scale,width*.25);
@@ -222,9 +347,9 @@ template<int K> struct Row {
         }
         if(int(order.size())>m) std::nth_element(order.begin(),order.begin()+m,order.end());
         std::sort(order.begin(),order.begin()+m);
-        walk(order,m,replicas,seed);
+        walk(order,m,replicas,seed,enhanced);
     }
-    void walk(const vector<std::pair<double,int>>& order,int m,int reps,unsigned seed){
+    void walk(const vector<std::pair<double,int>>& order,int m,int reps,unsigned seed,bool enhanced){
         const int k=K?K:dim;
         // Variables denote deviations from the price sign assignment.
         vector<float> gram(m*m),base(m),diag(m),g(m),sign(m),pen(m);
@@ -283,7 +408,9 @@ template<int K> struct Row {
                 int id[8]{};
                 std::fill_n(lane,8,1e31f);
                 int i=0;
-                for(;i+7<m;i+=8){
+                int span=m;
+                if(enhanced && n<=8192 && rep%2) span=std::min(m,64+4*k);
+                for(;i+7<span;i+=8){
                     #pragma omp simd
                     for(int j=0;j<8;j++){
                         float c=sign[i+j]*g[i+j]+diag[i+j]+pen[i+j];
@@ -292,7 +419,7 @@ template<int K> struct Row {
                 }
                 int l=int(std::min_element(lane,lane+8)-lane),b=id[l];
                 float most=lane[l];
-                for(;i<m;i++){
+                for(;i<span;i++){
                     float c=sign[i]*g[i]+diag[i]+pen[i];
                     if(c<most){most=c;b=i;}
                 }
@@ -323,6 +450,44 @@ template<int K> struct Row {
             int width=std::min(m,96);
             int budget=std::min(262144,reps*220);
             std::vector<int> core;
+            // Enumerate a 12-bit Gray prefix and two disjoint outer
+            // positions, paying their full signed Gram interaction.
+            if(enhanced && k<=12 && width>32) {
+                std::fill(best.begin(),best.end(),0);
+                bestval=0;
+                g=base;
+                float val=0;
+                for(int t=0;t<std::min(4096,budget);t++) {
+                    if(t) {
+                        int a=0;
+                        while(!(t&(1<<a))) ++a;
+                        float d=((t^(t>>1))&(1<<a))?1.f:-1.f;
+                        val+=d*g[a]+diag[a];
+                        for(int i=0;i<width;i++) g[i]+=d*gram[a*m+i];
+                    }
+                    for(int a=12;a<32;a++) {
+                        float q=0;
+                        auto row=gram.data()+a*m;
+                        #pragma omp simd reduction(min:q)
+                        for(int i=32;i<width;i++)
+                            q=std::min(q,g[i]+diag[i]+row[i]);
+                        float cost=val+g[a]+diag[a];
+                        if(cost+q<bestval) {
+                            for(int i=32;i<width;i++) {
+                                float next=cost+(g[i]+diag[i]+row[i]);
+                                if(next<bestval){
+                                    bestval=next;
+                                    std::fill(best.begin(),best.end(),0);
+                                    for(int j=0;j<12;j++) best[j]=((t^(t>>1))>>j)&1;
+                                    best[a]=best[i]=1;
+                                }
+                            }
+                        }
+                    }
+                }
+                double value=objective(best);
+                if(value<lowest) {keeper=best;lowest=value;}
+            }
             auto pass=[&](int steps) {
                 g=base;
                 std::fill(sign.begin(),sign.end(),1);
@@ -392,7 +557,7 @@ double score(const float* v,const D& h,const Bits& x,int k){
     }
     return c+.5*dot(z.data(),z.data(),k);
 }
-void solve(const Data& d,const char* out,int reps,unsigned seed){
+void solve(const Data& d,const char* out,int reps,unsigned seed,bool enhanced){
     D scores(d.b);
     Bits bits(d.b*d.n);
     for(int r=0;r<d.b;r++){
@@ -413,7 +578,10 @@ void solve(const Data& d,const char* out,int reps,unsigned seed){
                 accept(row.energy());
             } else {
                 if(d.n<=16) row.enumerate();
-                else row.improve(reps,seed+r);
+                else {
+                    row.improve(reps,seed+r,enhanced);
+                    if(enhanced && d.n>8192) row.repair();
+                }
                 // The projection is updated with every flip. Recompute
                 // from scratch after enumeration or severe cancellation.
                 double value=row.energy();
@@ -444,7 +612,9 @@ unsigned parse(const char* s){
 }
 int main(int argc,char** argv) try {
     using namespace coldfm;
-    require(argc>=3 && argc<=6,"solve INPUT NEW_OUTPUT [auto|trials [seed [--loop]]]");
+    bool enhanced=argc>=4 && std::string_view(argv[argc-1])=="--axis";
+    if(enhanced) --argc;
+    require(argc>=3 && argc<=6,"solve INPUT NEW_OUTPUT [auto|trials [seed [--loop]]] [--axis]");
     unsigned seed=argc>4?parse(argv[4]):0;
     bool loop=argc==6;
     require(!loop || std::string_view(argv[5])=="--loop","expected --loop");
@@ -453,7 +623,7 @@ int main(int argc,char** argv) try {
         unsigned trials=argc>3 && std::string_view(argv[3])!="auto"?parse(argv[3]):
             (d.n<=8192?768:144);
         require(trials<=4096,"too many trials");
-        solve(d,argv[2],trials,seed);
+        solve(d,argv[2],trials,seed,enhanced);
         if(loop){require(std::puts("done")>=0 && !std::fflush(stdout),"stdout error");}
     } while(loop && std::getchar()=='\n');
     return 0;
