@@ -108,3 +108,12 @@ def test_vectorized_columns_match_streaming(side):
     for count in (13, 24, 47):
         x = rng.integers(2, size=(count, side**2))
         np.testing.assert_array_equal(optimized._features(x), _geometry(x, d2))
+
+
+def test_geometry_cannot_be_relabelled():
+    table = GuardedGeometry(2)
+    with pytest.raises(AttributeError):
+        table.side = 3
+    for array in (table._bits, table._table, table._weight):
+        with pytest.raises(ValueError):
+            array.flat[0] = 1

@@ -316,12 +316,14 @@ class _Geometry:
         return phi
 
 
+@dataclass(frozen=True, eq=False, init=False)
 class GuardedGeometry:
     """Optional target-independent table for repeated searches on small grids.
 
     Pass as geometry= to optimize_guarded_layout. Uses 976 * 2**(side**2)
     bytes for feature rows (61 MiB at side 4), plus build scratch. Does not
-    retain a prior, query or reward. Use the unprepared path if the local
+    retain a prior, query or reward. Account for construction separately
+    from source training and target calls, including it in cold runs. Use the unprepared path if the local
     BLAS rounds differently for different batch sizes and ties matter.
 
     Example for a prior trained on sixteen sites::
@@ -335,13 +337,13 @@ class GuardedGeometry:
     def __init__(self, side):
         if type(side) is not int or not 2 <= side <= 4:
             raise ValueError("geometry tables support sides 2 through 4")
-        self.side = side
+        object.__setattr__(self, "side", side)
         n = side**2
         geo = _Geometry(_grid(n))
-        self._weight = geo._weight
+        object.__setattr__(self, "_weight", geo._weight.copy())
         self._weight.flags.writeable = False
-        self._bits = 1 << np.arange(n)
-        self._table = np.empty((2, 1 << n, 61))
+        object.__setattr__(self, "_bits", 1 << np.arange(n))
+        object.__setattr__(self, "_table", np.empty((2, 1 << n, 61)))
         for start in range(0, 1 << n, 1024):
             stop = min(start + 1024, 1 << n)
             masks = (np.arange(start, stop)[:, None] & self._bits) != 0
