@@ -1,14 +1,22 @@
 """Offline checks for the local graph adapter. Run from the source root."""
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 import numpy as np
 
-from .paired import load_cut
+import torch
+
+from .paired import checked, load_cut
 
 
 class IntegerGraph(unittest.TestCase):
+    def test_one_unit_error(self):
+        result = SimpleNamespace(best_solution=torch.tensor([0, 1]), best_energy=2**49)
+        with self.assertRaises(ValueError):
+            checked(result, 2, lambda x: 2**49 + 1, integer=True)
+
     def test_graph(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "graph.npz"

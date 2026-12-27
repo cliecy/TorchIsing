@@ -20,14 +20,16 @@ from torchising.low_rank_flux import Flux
 from torchising.recommend import prepare_sparse, solve
 
 
-def checked(result, n, evaluate):
+def checked(result, n, evaluate, *, integer=False):
     x = result.best_solution.detach().cpu().numpy()
     if x.shape != (n,) or not np.isin(x, [0, 1]).all():
         raise ValueError("invalid binary solution")
     value = float(evaluate(x.astype(float)))
-    if not math.isfinite(value) or not math.isclose(
-        value, float(result.best_energy), rel_tol=1e-11, abs_tol=1e-9
-    ):
+    reported = float(result.best_energy)
+    matches = value == reported if integer else math.isclose(
+        value, reported, rel_tol=1e-11, abs_tol=1e-9
+    )
+    if not math.isfinite(value) or not matches:
         raise ValueError("original objective mismatch")
     return value
 
@@ -70,7 +72,7 @@ def cut(rng, seed, device, info, graph=None):
         np.add.at(linear, i, w)
         np.add.at(linear, j, w)
         with prepare_sparse((i, j), -2*w, linear=linear, maximize=True, strategy=name) as job:
-            return checked(job.step(seed), n, lambda x: w[x[i] != x[j]].sum())
+            return checked(job.step(seed), n, lambda x: w[x[i] != x[j]].sum(), integer=True)
 
     return ("elite", "sparse_plus"), run
 

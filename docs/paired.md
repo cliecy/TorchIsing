@@ -59,7 +59,7 @@ integer vectors `i, j, w` (1–2,000,000 edges). Use zero-based endpoints,
 one row per undirected pair, no loops, and total absolute weight ≤ 2⁵¹.
 The cut score is the sum of weights across different bits. The driver
 converts each edge to w(xᵢ+xⱼ−2xᵢxⱼ) inside each timed call, then checks
-the returned bits on the original edges. File loading is outside the timer.
+the returned bits on the original edges with exact integer equality. File loading is outside the timer.
 
 ```sh
 python -c "import numpy as np; np.savez('tiny.npz', n=4, i=[0,1,2,3], j=[1,2,3,0], w=[3,-2,1,4])"
@@ -81,3 +81,19 @@ or per-solver memory. Separate fresh processes, reuse tests, development
 runs and held-out replications. Report delivery counts, score distributions
 and verified latency quantiles per hardware and protocol. A few smoke-test
 pairs cannot establish a speedup. No unpublished run is a result of this script.
+
+
+## Reading the output / 如何读记录
+
+For each trial, `quality` compares the independently checked objective with
+a predeclared `--target`. With `--ms`, `hit` also requires on-time delivery.
+Late scores remain visible for diagnosis. Errors count as misses. Without
+a target neither field is reported. Isolate solver comparisons by revision,
+hardware and protocol. Keep development, held-out and replication runs separate.
+
+每次从 CPU 原始输入重新构建。计时含转换、准备、求解、返回、同步和独立验分，
+不含导入、设备初始化、数据生成、读文件或独立源训练。每对轮换调用顺序；
+首对可能有编译开销，不代表两个独立冷进程。布局训练耗时和调用数在两行重复，
+每对只计一次。Linux 内存为进程累计峰值，CUDA 项仅为该次 PyTorch 分配峰值。
+冷启动、复用和预计算分开报告，开发、留出和复验也应分开。旧版公开表沿用各自
+协议，不代表当前分支的结果。本页不发布私有运行记录或从少量自验推算的性能表。
