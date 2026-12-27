@@ -1,12 +1,19 @@
 import random
+import sys
 from dataclasses import replace
 from itertools import combinations, product
 from pathlib import Path
 
 import pytest
 
-from examples import qubo_proof as qp
 from torchising.cut_blocks import BlockLimit
+
+# Resolve checkout-only examples after selecting the installed package under -I.
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+try:
+    from examples import qubo_proof as qp
+finally:
+    sys.path.pop()
 
 
 def dense(n):
@@ -127,3 +134,14 @@ def test_second_limit_propagates(monkeypatch):
     monkeypatch.setattr(qp.exact, "solve_qubo", refuse)
     with pytest.raises(BlockLimit, match="work or tree"):
         qp.solve(**dense(29))
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_mass_boundary(sign):
+    q = dict(indices=([], []), values=[], linear=[sign * 2**48])
+    a = qp.solve(**q)
+    assert qp.verify(a, **q) == (min(0, sign * 2**48), bytes([int(sign < 0)]))
+    with pytest.raises(ValueError):
+        qp.solve(**q, offset=1)
+    with pytest.raises(ValueError):
+        qp.verify(replace(a, proof=b"untrusted"), **q)

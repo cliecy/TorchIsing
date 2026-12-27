@@ -1,1 +1,3 @@
 include examples/qubo_blocks.py
+include examples/qubo_proof.py
+include tools/cube/__init__.py tools/cube/exact.py tools/cube/exact.cpp

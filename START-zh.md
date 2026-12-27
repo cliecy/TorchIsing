@@ -88,6 +88,7 @@ python -I -m pytest --import-mode=importlib -q -rs tests/test_recommend.py tests
 | 低秩 V、线性项 w | 固定输入复用 PreparedPortfolio，换系数后重建，不要原地改输入 |
 | 稀疏边 | [稀疏示例](examples/sparse_routes.py)，每条边计一次 |
 | 需要最优性证明 | 验证低秩界后检查是否闭合。[二维几何路径](docs/low_rank_geometry.md) 仅适用特定最大化目标 |
+| 整数 QUBO | 从源码根目录运行 `python -m examples.qubo_proof`，需 NetworkX。[分块与补证](docs/qubo_proof.md) 的稠密后备需另编译 |
 | 黑盒 | [优化示例](examples/frontier_tasks.py) 中替换 observe，按真实调用计费。已知布局对齐且有独立源数据时可试[紧凑迁移](examples/compact_layout.md) |
 
 旧入口不自动启用新策略。稀疏接口加强整数与偏置检查，强相消时得分及排序可能变化。

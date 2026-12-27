@@ -11,6 +11,7 @@ with the package installed. The scripts use synthetic inputs.
 | Changing linear costs | `python -I examples/factor_updates.py` | CPU, keep V fixed and rescore against the new costs. |
 | Two-dimensional geometry | `python -I examples/geometry.py` | CPU, [restricted maximum](../docs/low_rank_geometry.md), ordered query verification. |
 | Sparse structure | `python -I examples/sparse_routes.py` | Requires the native structure extension. |
+| Integer QUBO proof | `python -m examples.qubo_proof` | [Source only](../docs/qubo_proof.md), NetworkX. Dense fallback requires a separate C++17 build. |
 | Ordered binary decisions | `python -I examples/binary_periodic.py` | CPU, maximize reward. Shuffling bits can waste early queries. |
 | Dense continuation | `python -I examples/dense_checkpoints.py` | CPU score check. Add `--cuda` only for [supported hardware](../docs/integration.md#dense-checkpoints). |
 
