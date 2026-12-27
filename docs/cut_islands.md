@@ -45,3 +45,5 @@ a compatible PyTorch installation use `python -m pip install '.[sparse-gpu]'`.
 The dense population workspace grows with vertex and replica counts.
 Short deadlines may expire before the first answer. Compare a fresh
 [SprintCut](cut_sprint.md) on the same edges before choosing a method.
+
+See [MosaicCut](cut_mosaic.md) for an explicit restart policy.
