@@ -27,6 +27,8 @@ def _exact(a, w, bits, offset):
 class Audit:
     """The fixed V and its diagonal are shared between rounds, never the costs."""
 
+    sparse_order = False
+
     def __init__(self, v, compiled=False):
         self.compiled = compiled
         self.v = v if compiled else v.double()
@@ -80,7 +82,7 @@ class Audit:
         k = self.v.size(-1)
         rows = torch.arange(b, device=pool.device)
         w = raw.double()
-        z = self.project(pool)
+        z = original_z = self.project(pool)
         adjustment = 0.0
         extra = 0.0
         linear = w - self.diag
@@ -134,6 +136,21 @@ class Audit:
         remaining = 8_000_000
         for i in (risk | near.any(1)).nonzero().flatten().tolist():
             ids = [best[i].item(), *near[i].nonzero().flatten().tolist()]
+            if self.sparse_order and not risk[i]:
+                from ._flux_difference import strict_winner
+
+                if strict_winner(
+                    self.v[i],
+                    w[i],
+                    pool[i, ids],
+                    original_z[i, best[i]],
+                    self.mass[i, 0].item(),
+                    self.tile + self.groups + 4,
+                ):
+                    continue
+            if self.sparse_order:
+                # True ties retain original order even when estimates disagree.
+                ids.sort()
             distinct = []
             for j in ids:
                 if not any(torch.equal(pool[i, j], p) for p in distinct):
