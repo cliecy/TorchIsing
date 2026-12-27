@@ -123,3 +123,30 @@ checks do not exercise CUDA continuation.
 
 Source-only tools include [bounded block proofs](../tools/cube/README.md)
 and [grouped ridge checks](../research/selection_channels/README.md).
+
+### Repeated layouts and independent checks
+
+For aligned row-major square layouts, train on separate source tasks and
+count their evaluations separately. An optional feature table for sides
+2–4 costs 976 × 2^(side²) bytes plus build scratch (61 MiB at side 4).
+Charge construction once for cold use. The default builds no exhaustive
+table. Different BLAS rounding can change near ties. Each target run
+pays for fresh measurements even when reusing geometry.
+
+```python
+from torchising.layout_guard import (
+    GuardedGeometry, optimize_guarded_layout, train_guarded_layout,
+)
+
+prior, training_calls = train_guarded_layout(
+    [lambda x: x[:3].sum()], side=3, random_masks=32, seed=17
+)
+table = GuardedGeometry(3)
+result = optimize_guarded_layout(lambda x: x[:4].sum(), prior,
+                                 geometry=table, seed=42)
+print(training_calls, result["calls"], result["value"])
+```
+
+See [integer layers](dense_layers.md) for dense finalist verification.
+The [ring checks](../tools/swell_demo/README.md) and
+[GP batch suggestions](../gpq/README.md) require a source checkout.
