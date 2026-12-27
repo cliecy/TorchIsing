@@ -113,7 +113,7 @@ PY
 ```
 
 This checks accounting for a minimizing CPU dense pair. The driver
-rescores returned bits. JSONL does not store bits for later rescoring.
+rescores returned bits. By default JSONL omits the bits. See `--save-bits` below.
 Two pairs are a smoke test. Use multiple independent inputs and report
 paired differences and uncertainty by input. Count every missed deadline.
 
@@ -141,3 +141,38 @@ alongside any original `error` / `message`. These measure time to failure,
 not completion. Remaining arms keep their scheduled seeds and order as
 `not_run`, without invented scores, hits or memory readings. Restart in a
 fresh process. Never aggregate a device fault as a normal deadline miss.
+
+### Save and verify the actual synthetic solution / 保存当次返回位串
+
+From the same source revision with the wheel installed, choose a new output
+file. The checker needs only Python and NumPy. Use the same NumPy/BLAS build
+and thread settings for input generation, especially for weak fields.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -I benchmarks/paired.py dense --device cpu --pairs 2 --seed 73 --ms 50 --target 0 --save-bits > example.jsonl
+python -I benchmarks/check_paired.py example.jsonl
+```
+
+The flag is off by default and incompatible with local `--graph`. Treat stdout
+as potentially sensitive, including exception text. The `synthetic-v1` header,
+case, weak flag and seeds identify the fixed generators in the table above.
+Keep the exact Git revision separately. Each ok/late row has `nbits` and
+lowercase hex `bits`, index zero in the high bit of byte zero, zero padding
+on the right. Layout uses the complete row-major design. The timer includes
+the checked host copy and final CUDA drain. Bit packing, JSON and output are
+outside. Capture may add overhead near a deadline. Use the same setting for
+both arms. No additional solve, training, target query or RNG draw is made.
+
+The checker regenerates inputs only. It checks the schedule, direction,
+status, deadlines, hits and returned objective (exact for cut and dense,
+relative 1e-11 or absolute 1e-9 for factor and layout). It prints status
+counts. Exit zero means internally consistent, even for documented failures.
+A mismatch fails the check. It cannot authenticate times, provenance, a
+different equal-score solution, the training history or coordinated edits
+to both data and claims. Preserve the original log and a trusted digest.
+
+默认不保存。开关仅适用于内置合成输入，位串来自本次已验收解，超时也保留。
+复制、回传、验分与同步计时，打包和写文件在计时外。每对布局训练仍只计一次。
+复核器不调用求解器，不能用同种子重跑代替旧记录中缺失的位串。通过只说明
+记录内部一致，仍须检查失败、超时和未运行计数。

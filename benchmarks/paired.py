@@ -20,7 +20,14 @@ from torchising.low_rank_flux import Flux
 from torchising.recommend import prepare_sparse, solve
 
 
-def checked(result, n, evaluate, *, integer=False):
+def _snapshot(info, x, value):
+    if info is not None and info.get("_capture"):
+        # Own the checked host bits before solver teardown. Encode after timing.
+        info["_solution"] = x.astype(np.uint8, copy=True)
+    return value
+
+
+def checked(result, n, evaluate, *, integer=False, info=None):
     x = result.best_solution.detach().cpu().numpy()
     if x.shape != (n,) or not np.isin(x, [0, 1]).all():
         raise ValueError("invalid binary solution")
@@ -31,7 +38,7 @@ def checked(result, n, evaluate, *, integer=False):
     )
     if not math.isfinite(value) or not matches:
         raise ValueError("original objective mismatch")
-    return value
+    return _snapshot(info, x, value)
 
 
 def load_cut(path):
@@ -72,7 +79,7 @@ def cut(rng, seed, device, info, graph=None):
         np.add.at(linear, i, w)
         np.add.at(linear, j, w)
         with prepare_sparse((i, j), -2*w, linear=linear, maximize=True, strategy=name) as job:
-            return checked(job.step(seed), n, lambda x: w[x[i] != x[j]].sum(), integer=True)
+            return checked(job.step(seed), n, lambda x: w[x[i] != x[j]].sum(), integer=True, info=info)
 
     return ("elite", "sparse_plus"), run
 
@@ -91,7 +98,7 @@ def dense(rng, seed, device, info):
         else:
             result = solve(Q=q, strategy="baseline", budget=name, **kw)
             info["backend"] = result.solver_metadata.get("backend")
-        return checked(result, n, lambda x: x @ a @ x + 0.25)
+        return checked(result, n, lambda x: x @ a @ x + 0.25, info=info)
 
     return (("short", "long") if device == "cpu" else ("plus", "anytime")), run
 
@@ -113,7 +120,7 @@ def factor(rng, seed, device, info):
         job = methods[name](torch.tensor(v), device=device, seed=seed)
         result = job.step(torch.tensor(w), offset=0.25)
         info["boundary"] = result.solver_metadata.get("boundary")
-        return checked(result, n, evaluate)
+        return checked(result, n, evaluate, info=info)
 
     return tuple(methods), run
 
@@ -152,7 +159,7 @@ def layout(rng, seed, device, info):
                 and history[tuple(x)] == result["value"] == max(history.values())
                 and math.isclose(value, result["value"], abs_tol=1e-12)):
             raise ValueError("invalid observations")
-        return float(value)
+        return _snapshot(info, x, float(value))
 
     return ("beam", "guard"), run
 
@@ -216,7 +223,12 @@ def main():
     p.add_argument("--pairs", type=int, default=1)
     p.add_argument("--ms", type=float)
     p.add_argument("--target", type=float)
+    p.add_argument("--save-bits", action="store_true",
+                   help="include checked synthetic solutions in stdout JSONL")
     args = p.parse_args()
+    capture = vars(args).pop("save_bits")
+    if capture and args.graph is not None:
+        p.error("--save-bits is limited to synthetic inputs")
     if args.pairs < 1 or args.seed < 0 or args.seed + args.pairs > 2**63:
         p.error("invalid seed range or pair count")
     if args.ms is not None and not 0 < args.ms < math.inf:
@@ -244,7 +256,8 @@ def main():
     maximize = args.case in ("layout", "cut")
     if not native and args.case == "dense" and not gpu:
         print("Native modules missing, check the reported CPU backend", file=sys.stderr)
-    print(json.dumps(dict(kind="environment", **vars(args), python=platform.python_version(),
+    archive = {"bits_format": "synthetic-v1"} if capture else {}
+    print(json.dumps(dict(kind="environment", **vars(args), **archive, python=platform.python_version(),
                           arch=platform.machine(), torch=torch.__version__, numpy=np.__version__,
                           torchising=version("torchising"), threads=torch.get_num_threads(),
                           native_and_breakout=native, maximize=maximize,
@@ -270,9 +283,18 @@ def main():
             info.update(shared)
             row = dict(kind="trial", method=name, seed=seed, order=order, first_pair=pair == 0)
             if aborted:
+                if capture:
+                    info.clear()
                 row.update(status="not_run", reason="previous device error")
             else:
+                if capture:
+                    info["_capture"] = True
                 row.update(_trial(run, name, gpu, args, maximize))
+                if capture:
+                    info.pop("_capture")
+                    x = info.pop("_solution", None)
+                    if row["status"] in ("ok", "late"):
+                        row.update(nbits=len(x), bits=np.packbits(x, bitorder="big").tobytes().hex())
                 aborted = row["status"] == "device_error"
                 failed |= aborted or row["status"] == "error"
                 if sys.platform == "linux":
