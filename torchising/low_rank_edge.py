@@ -26,6 +26,8 @@ class Edge(Flux):
     _threshold = 0.00035
     _penalty = 0.008
     _trigger = 0.16
+    _soft_only = False
+    _secondary_steps = None
 
     def __init__(self, V, *, seed=0, device="cuda", backend="auto"):
         super().__init__(V, seed=seed, device=device, backend=backend)
@@ -56,6 +58,9 @@ class Edge(Flux):
             return super()._round(reg, raw, seed)
         v, y = reg.a, reg.price.double()
         m = raw.gather(1, reg.ids).double() - 0.5 * v.square().sum(2) + _dot(y, v.mT)
+        soft = m.abs().mean(1) < self._threshold * self._norm[:, 0]
+        if self._soft_only and not soft.any():
+            return super()._round(reg, raw, seed)
         gen = torch.Generator(device=v.device).manual_seed(seed)
         sol, res, cost = self._walk(reg, m, y, gen, -2, -0.4, True)
         rows = torch.arange(len(y), device=y.device)
@@ -63,9 +68,8 @@ class Edge(Flux):
         primary = reg.fixed.scatter(1, reg.ids, sol[rows, best])
         # Residual and squared row norms have the same units.
         tension = 0.5 * res[rows, best].square().sum(1)
-        soft = m.abs().mean(1) < self._threshold * self._norm[:, 0]
         retry = tension > self._trigger * self._norm[:, 0]
-        if soft.any():
+        if self._soft_only or soft.any():
             # All selected columns here are outside the first support.
             priority = (
                 raw.float() - 0.5 * self._d + reg.field
@@ -80,7 +84,11 @@ class Edge(Flux):
             x = base[:, None].expand_as(sol).contiguous()
             grad = margin.float()[:, None] + res.float() @ a.float().mT
             next_sol, _ = _pivots(
-                x, grad, (a @ a.mT).float(), self._steps, self._compiled
+                x,
+                grad,
+                (a @ a.mT).float(),
+                self._secondary_steps or self._steps,
+                self._compiled,
             )
             delta = (next_sol - base[:, None]).double()
             after = res + delta @ a
