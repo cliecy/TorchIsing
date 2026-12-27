@@ -111,3 +111,15 @@ Count all attempted calls externally, including failures. A new invocation
 starts over and can pay for the same inputs again. Use deterministic,
 well-scaled rewards and moderate dimensions (quadratic storage). Strong
 interactions can defeat local predictions. There is no guaranteed hit.
+
+### Ordered binary rewards
+
+After installation run `python -I examples/binary_periodic.py` in the checkout.
+Use `torchising.binary_periodic.optimize_periodic` for deterministic scalar
+maximization on modest, ordered bit vectors where runs of length 1–6 are
+plausible. It spends up to three four-query rounds on these patterns, then
+ranks neighbors by overlap kernels. Unrelated or shuffled bits can waste
+that budget. Supply well-scaled rewards for the floating-point fit.
+The budget is initial + 4 × rounds distinct calls per run (64 by default,
+at most 2ⁿ). A failed query still costs a call. Retry starts from scratch.
+Only measured values can win. No guarantee of finding the optimum.

@@ -67,6 +67,7 @@ and SM80+. For optional CUDA 12 graph routines use
 
 For fixed factors and changing costs see [Flux and Edge](docs/flux_edge.md), [Pulse](docs/flux_pulse.md) or [Ridge](docs/flux_ridge.md).
 For a deterministic binary reward, try [anchor search](examples/binary_anchor.py). Run `python -I examples/binary_anchor.py` from the checkout after installation.
+For ordered bits with short runs see [periodic search](docs/algorithms.md#ordered-binary-rewards).
 For independently measured square layouts see [compact transfer](examples/compact_layout.md).
 For an offline check of a separate external solver see [sbcheck](sbcheck/README.md).
 
