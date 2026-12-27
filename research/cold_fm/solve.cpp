@@ -42,13 +42,27 @@ template<int K> struct Row {
     int n;
     const int dim;
     Bits x;
-    D h,z,y;
+    D h,z,y,half;
+    const float *linear;
+    const bool enhanced,refine;
+    vector<int> tail;
     double cost=0,scale=0,curv=0,mean_norm=0;
-    Row(const float* data,const float* w,int n,int rank):v(data),n(n),dim(rank),x(n),h(n),z(rank),y(rank){
+    Row(const float* data,const float* w,int n,int rank,bool axis_mode,bool refine_mode):v(data),n(n),dim(rank),x(n),h(n),z(rank),y(rank),linear(w),enhanced(axis_mode),refine(refine_mode){
         const int k=K?K:dim;
         double mass=0;
+        // Predict whether the half-sum may be needed and accumulate it
+        // during validation. The full pass below still decides the shift.
+        int probe=refine && n>8192 ? std::min(n,256) : 0;
+        double sw=0,sv=0;
+        for(int i=0;i<probe;i++){
+            sw+=std::abs(w[i]);
+            sv+=dot(v+i*k,v+i*k,k);
+        }
+        bool collect=sw>2*sv && n>8192;
+        if(collect) half.resize(k);
         for(int i=0;i<n;i++){
             auto u=v+i*k;
+            if(collect) add(half.data(),u,.5,k);
             double diag=checked_norm(u,k);
             require(std::abs(w[i])<=262144.,"invalid coefficients");
             double c=w[i]-.5*diag;
@@ -84,7 +98,7 @@ template<int K> struct Row {
         }
         x=saved;
     }
-    // Two power iterations on a short strided sample, seeded by its
+    // Three power iterations on a short strided sample, seeded by its
     // largest row. The current signed sum need not reveal a dominant mode.
     double axis(D& u) const {
         const int k=K?K:dim;
@@ -155,23 +169,32 @@ template<int K> struct Row {
             if(delta<0) flip(i);
         }
     }
-    void improve(int replicas,unsigned seed,bool enhanced){
+    void improve(int replicas,unsigned seed){
         const int k=K?K:dim;
         int m=std::min(n,k>12?(n>8192?320:384):256);
         // Large coherent fields may conceal a narrow transition around
         // half the total projection. Only accept the shift if measured.
+        bool centered=false;
         if(scale>4*mean_norm && mean_norm>0) {
             D center(k);
-            for(int i=0;i<n;i++) add(center.data(),v+i*k,.5,k);
+            if(!half.empty()) center=half;
+            else for(int i=0;i<n;i++) add(center.data(),v+i*k,.5,k);
             double dev=0;
-            for(int i=0;i<n;i++) dev+=std::abs(h[i]+dot(center.data(),v+i*k,k));
+            D centered_h(refine?n:0);
+            for(int i=0;i<n;i++) {
+                double a=h[i]+dot(center.data(),v+i*k,k);
+                if(refine) centered_h[i]=a;
+                dev+=std::abs(a);
+            }
             if(dev<.2*n*scale) {
-                if(enhanced && k>12 && n>8192) m=448;
+                if(enhanced && k>12 && n>8192) {m=448; centered=refine;}
                 y=center;
                 scale=std::max(dev/n,1e-12*mean_norm);
                 double mass=0;
                 for(int i=0;i<n;i++){
-                    double a=h[i]+dot(center.data(),v+i*k,k);
+                    double a=refine?centered_h[i]:h[i]+dot(center.data(),v+i*k,k);
+                    if(centered && std::abs(a)<.08*mean_norm && linear[i]-h[i]<.34*mean_norm && tail.size()<12000)
+                        tail.push_back(i);
                     if((a<0)!=x[i]) flip(i);
                     if(std::abs(a)<.15*scale) mass+=dot(v+i*k,v+i*k,k);
                 }
@@ -192,6 +215,12 @@ template<int K> struct Row {
         }
         D mode(enhanced?k:0);
         bool strong=enhanced && !small && k>=4 && dot(y.data(),y.data(),k)==0 && axis(mode)>.42;
+        if(refine && !centered && !strong && !small && k>12 &&
+           dot(z.data(),z.data(),k)>8*n*mean_norm) {
+            for(int i=0;i<n && tail.size()<12000;i++)
+                if(std::abs(h[i])<.12*mean_norm && linear[i]-h[i]<.34*mean_norm)
+                    tail.push_back(i);
+        }
         if(strong) {
             // Start with a sampled directional price in highly imbalanced
             // cases. Linearize the weaker modes around that price.
@@ -347,9 +376,22 @@ template<int K> struct Row {
         }
         if(int(order.size())>m) std::nth_element(order.begin(),order.begin()+m,order.end());
         std::sort(order.begin(),order.begin()+m);
-        walk(order,m,replicas,seed,enhanced);
+        walk(order,m,replicas,seed);
+        if(centered) {
+            double gain=0;
+            int pick=-1;
+            for(int i=0;i<n;i++) {
+                double change=double(linear[i])+(1-2*x[i])*dot(z.data(),v+i*k,k)-2*x[i]*h[i];
+                if(change<gain) {gain=change;pick=i;}
+            }
+            if(pick>=0) {
+                auto u=v+pick*k;
+                double d=1-2*x[pick];
+                if(d*(h[pick]+dot(z.data(),u,k))+.5*dot(u,u,k)<0) flip(pick);
+            }
+        }
     }
-    void walk(const vector<std::pair<double,int>>& order,int m,int reps,unsigned seed,bool enhanced){
+    void walk(const vector<std::pair<double,int>>& order,int m,int reps,unsigned seed){
         const int k=K?K:dim;
         // Variables denote deviations from the price sign assignment.
         vector<float> gram(m*m),base(m),diag(m),g(m),sign(m),pen(m);
@@ -375,16 +417,39 @@ template<int K> struct Row {
         std::mt19937 rng(seed);
         // Tabu proposals use float deltas. The output score uses double.
         vector<int> cooldown(8);
-        for(int rep=0;rep<reps;rep++){
+        // Keep a short list of trajectory minima. The lanes are filled
+        // in round-robin order, avoiding a global sort and repeated
+        // copies of every intermediate state.
+        constexpr int lanes=64;
+        vector<Bits> beams;
+        if(!tail.empty()) beams.resize(lanes);
+        float record[lanes];
+        std::fill_n(record,lanes,1e31f);
+        Bits original;
+        int more=refine && n<=8192 && k<=16?(k<=12?reps/3:reps):0;
+        // Additional short trajectories do not alter the random stream
+        // used for the original Gray subsets.
+        auto spare=rng;
+        for(int rep=0;rep<reps+more;rep++){
+            if(rep==reps) {spare=rng; original=best; bestval=0;}
             g=base;
+            int range=rep<reps?m:std::min(m,40+8*(rep%8));
             std::fill(sign.begin(),sign.end(),1);
             std::fill(pen.begin(),pen.end(),0);
             float val=0;
+            float local=1e31f;
+            // At most 4+(2*64+24)-1 dither moves, 3 extras and 48 pivots.
+            int seen[256], count=0, split=0;
             auto toggle=[&](int b){
                 float d=sign[b];sign[b]=-d;
                 val+=d*g[b]+diag[b];
+                if(!beams.empty()) {
+                    require(count<256,"trajectory size");
+                    seen[count++]=b;
+                    if(val<local) { local=val; split=count; }
+                }
                 #pragma omp simd
-                for(int i=0;i<m;i++) g[i]+=d*gram[b*m+i];
+                for(int i=0;i<range;i++) g[i]+=d*gram[b*m+i];
                 if(val<bestval) {
                     bestval=val;
                     for(int i=0;i<m;i++) best[i]=sign[i]<0;
@@ -393,14 +458,15 @@ template<int K> struct Row {
             if(rep){
                 // Dense dithering near the sign boundary, plus occasional
                 // moves on the wider set to diversify residual directions.
-                int span=std::min(m,4+int(rng()%(2*k+24)));
+                int span=std::min(range,4+int(rng()%(2*k+24)));
                 unsigned pick=rng();
                 for(int i=0;i<span;i++){
                     if((i&31)==0) pick=rng();
                     if((pick>>(i&31))&1) toggle(i);
                 }
-                if(rep%3==0) for(int t=0;t<3;t++) toggle(rng()%m);
+                if(rep%3==0) for(int t=0;t<3;t++) toggle(rng()%range);
             }
+            if(enhanced && rep<reps && n<=8192 && rep%2) range=std::min(m,64+4*k);
             int tabu=std::min(m-1,2+rep%7);
             for(int it=0;it<48;it++){
                 // Independent minima keep the pivot search vectorizable.
@@ -408,8 +474,7 @@ template<int K> struct Row {
                 int id[8]{};
                 std::fill_n(lane,8,1e31f);
                 int i=0;
-                int span=m;
-                if(enhanced && n<=8192 && rep%2) span=std::min(m,64+4*k);
+                int span=range;
                 for(;i+7<span;i+=8){
                     #pragma omp simd
                     for(int j=0;j<8;j++){
@@ -428,7 +493,14 @@ template<int K> struct Row {
                 cooldown[it%tabu]=b;
                 pen[b]=1e30f;
             }
+            if(!beams.empty() && local<record[rep%lanes]) {
+                record[rep%lanes]=local;
+                auto& mask=beams[rep%lanes];
+                mask.assign(m,0);
+                for(int j=0;j<split;j++) mask[seen[j]]^=1;
+            }
         }
+        if(more) rng=spare;
         // Complete each low-penalty core subset with up to one wider
         // cancellation. Toggle a single core bit in Gray order and update
         // the entire list of completion deltas with its signed Gram row.
@@ -447,6 +519,10 @@ template<int K> struct Row {
             };
             Bits keeper=best;
             double lowest=objective(keeper);
+            if(!original.empty()) {
+                double value=objective(original);
+                if(value<=lowest) {keeper=original;lowest=value;}
+            }
             int width=std::min(m,96);
             int budget=std::min(262144,reps*220);
             std::vector<int> core;
@@ -499,9 +575,18 @@ template<int K> struct Row {
                     float d=sign[b];
                     sign[b]=-d;
                     val+=d*g[b]+diag[b];
-                    float low=0;
-                    #pragma omp simd reduction(min:low)
-                    for(int i=0;i<width;i++) {
+                    float local[8]{};
+                    int pos=0;
+                    for(;pos+8<=width;pos+=8){
+                        #pragma omp simd
+                        for(int l=0;l<8;l++) {
+                            int i=pos+l;
+                            g[i]+=d*gram[b*m+i];
+                            local[l]=std::min(local[l],sign[i]*g[i]+diag[i]);
+                        }
+                    }
+                    float low=*std::min_element(local,local+8);
+                    for(int i=pos;i<width;i++){
                         g[i]+=d*gram[b*m+i];
                         low=std::min(low,sign[i]*g[i]+diag[i]);
                     }
@@ -540,9 +625,141 @@ template<int K> struct Row {
                 budget-=steps;
                 if(width<=16) break;
             }
+            // Factor the signed residual over a short, exhaustive core.
+            // Each outer decision adds its interactions with all core
+            // subsets in one vector operation. Estimate a cutoff from a
+            // discretized histogram of sums of nonnegative penalties.
+            // This is a search budget, never a certificate.
+            if(refine && width>=16) {
+                constexpr int prefix=7, lanes=1<<prefix, depth=18;
+                const int limit=std::min(m,192);
+                vector<float> weights(limit*lanes), stack((depth+1)*lanes);
+                for(int mask=1;mask<lanes;mask++) {
+                    int bit=0;
+                    while(!(mask&(1<<bit))) ++bit;
+                    int prev=mask^(1<<bit);
+                    stack[mask]=stack[prev]+base[bit]+diag[bit]+weights[bit*lanes+prev];
+                    for(int a=0;a<limit;a++)
+                        weights[a*lanes+mask]=weights[a*lanes+prev]+gram[a*m+bit];
+                }
+                int path[depth]{};
+                float minimum=0;
+                int left=std::min(52000,reps*72);
+                constexpr int bins=512;
+                int count[bins+1]={1};
+                double unit=std::max(1e-38,lowest/bins);
+                require(std::isfinite(lowest),"residual overflow");
+                for(int i=prefix;i<limit && order[i].first<lowest;i++) {
+                    int inc=std::max(1,int(order[i].first/unit+.5));
+                    for(int j=bins;j>=inc;j--)
+                        count[j]=std::min(left,count[j]+count[j-inc]);
+                }
+                // The count per bin is capped at 52000. Each partial
+                // sum before a new bin is strictly below that bound.
+                int stopbin=0, used=0;
+                while(stopbin<bins && used<left) used+=count[stopbin++];
+                double cap=unit*stopbin;
+                Bits trial(m);
+                auto descend=[&](auto&& self,int d,int stop,double penalty)->void {
+                    if(d>=depth) return;
+                    for(int i=prefix;i<stop && left>0;i++) {
+                        double p=penalty+order[i].first;
+                        if(p>std::min(lowest,cap)) break;
+                        --left;
+                        path[d]=i;
+                        float delta=base[i]+diag[i];
+                        for(int t=0;t<d;t++) delta+=gram[i*m+path[t]];
+                        const float* w=weights.data()+i*lanes;
+                        const float* prev=stack.data()+d*lanes;
+                        float* cur=stack.data()+(d+1)*lanes;
+                        float lowlane[8]{};
+                        for(int j=0;j<lanes;j+=8) {
+                            #pragma omp simd
+                            for(int h=0;h<8;h++){
+                                int l=j+h;
+                                cur[l]=prev[l]+w[l]+delta;
+                                lowlane[h]=std::min(lowlane[h],cur[l]);
+                            }
+                        }
+                        float low=*std::min_element(lowlane,lowlane+8);
+                        if(low<minimum) {
+                            minimum=low;
+                            int mask=int(std::min_element(cur,cur+lanes)-cur);
+                            std::fill(trial.begin(),trial.end(),0);
+                            for(int a=0;a<prefix;a++) trial[a]=(mask>>a)&1;
+                            for(int a=0;a<=d;a++) trial[path[a]]=1;
+                            double value=objective(trial);
+                            if(value<lowest) {keeper=trial;lowest=value;}
+                        }
+                        self(self,d+1,i,p);
+                    }
+                };
+                descend(descend,0,limit,0.);
+            }
             best=keeper;
         }
+        int extra=-1;
+        if(!beams.empty()) {
+            // Test a signed exterior flip against every cached residual,
+            // storing the K-dimensional projections transposed.
+            vector<float> residuals(k*lanes), values(lanes,1e30f);
+            for(int a=0;a<lanes;a++) if(!beams[a].empty()) {
+                D u=residual;
+                double margin=0;
+                for(int j=0;j<m;j++) if(beams[a][j]) {
+                    int i=order[j].second;
+                    add(u.data(),v+i*k,1-2*x[i],k);
+                    margin+=order[j].first;
+                }
+                values[a]=margin+.5*dot(u.data(),u.data(),k);
+                for(int j=0;j<k;j++) residuals[j*lanes+a]=u[j];
+            }
+            Bits inside(n);
+            for(int j=0;j<m;j++) inside[order[j].second]=1;
+            // Rebuild both proposals from original signed rows in FP64.
+            // Unlike core margins, an exterior sign may be stale.
+            auto exact=[&](const Bits& mask,int outside) {
+                D u=residual;
+                double penalty=0;
+                auto include=[&](int i) {
+                    double d=1-2*x[i];
+                    add(u.data(),v+i*k,d,k);
+                    penalty+=d*(h[i]+dot(y.data(),v+i*k,k));
+                };
+                for(int j=0;j<m;j++) if(mask[j]) include(order[j].second);
+                if(outside>=0) include(outside);
+                return penalty+.5*dot(u.data(),u.data(),k);
+            };
+            double incumbent=exact(best,-1);
+            float lowest=float(incumbent);
+            for(int i:tail) if(!inside[i]) {
+                float p[lanes]={};
+                auto u=v+i*k;
+                for(int j=0;j<k;j++) {
+                    #pragma omp simd
+                    for(int a=0;a<lanes;a++) p[a]+=u[j]*residuals[j*lanes+a];
+                }
+                float s=1-2*x[i], fee=linear[i]-h[i]+s*(h[i]+dot(y.data(),u,k));
+                float low=lowest;
+                #pragma omp simd reduction(min:low)
+                for(int a=0;a<lanes;a++) {
+                    p[a]=values[a]+s*p[a]+fee;
+                    low=std::min(low,p[a]);
+                }
+                if(low<lowest) {
+                    int a=int(std::min_element(p,p+lanes)-p);
+                    if(!beams[a].empty()) {
+                        double value=exact(beams[a],i);
+                        if(value<incumbent) {
+                            incumbent=value; lowest=float(value);
+                            best=beams[a]; extra=i;
+                        }
+                    }
+                }
+            }
+        }
         for(int i=0;i<m;i++) if(best[i]) flip(order[i].second);
+        if(extra>=0) flip(extra);
     }
 };
 // Re-evaluate using the actual selected coefficients, not accumulated gains.
@@ -557,14 +774,14 @@ double score(const float* v,const D& h,const Bits& x,int k){
     }
     return c+.5*dot(z.data(),z.data(),k);
 }
-void solve(const Data& d,const char* out,int reps,unsigned seed,bool enhanced){
+void solve(const Data& d,const char* out,int reps,unsigned seed,bool enhanced,bool refine){
     D scores(d.b);
     Bits bits(d.b*d.n);
     for(int r=0;r<d.b;r++){
         require(std::abs(d.offset[r])<=1e12,"invalid offset");
         auto run=[&](auto rank){
             const float* w=d.w+r*d.n;
-            Row<decltype(rank)::value> row(d.v+r*d.n*d.k,w,d.n,d.k);
+            Row<decltype(rank)::value> row(d.v+r*d.n*d.k,w,d.n,d.k,enhanced,refine);
             int first=int(std::min_element(w,w+d.n)-w);
             double best=std::min(0.,double(w[first]));
             auto start=bits.begin()+r*d.n;
@@ -579,7 +796,7 @@ void solve(const Data& d,const char* out,int reps,unsigned seed,bool enhanced){
             } else {
                 if(d.n<=16) row.enumerate();
                 else {
-                    row.improve(reps,seed+r,enhanced);
+                    row.improve(reps,seed+r);
                     if(enhanced && d.n>8192) row.repair();
                 }
                 // The projection is updated with every flip. Recompute
@@ -612,9 +829,10 @@ unsigned parse(const char* s){
 }
 int main(int argc,char** argv) try {
     using namespace coldfm;
-    bool enhanced=argc>=4 && std::string_view(argv[argc-1])=="--axis";
+    bool refine=argc>=4 && std::string_view(argv[argc-1])=="--refine";
+    bool enhanced=refine || (argc>=4 && std::string_view(argv[argc-1])=="--axis");
     if(enhanced) --argc;
-    require(argc>=3 && argc<=6,"solve INPUT NEW_OUTPUT [auto|trials [seed [--loop]]] [--axis]");
+    require(argc>=3 && argc<=6,"solve INPUT NEW_OUTPUT [auto|trials [seed [--loop]]] [--axis|--refine]");
     unsigned seed=argc>4?parse(argv[4]):0;
     bool loop=argc==6;
     require(!loop || std::string_view(argv[5])=="--loop","expected --loop");
@@ -623,7 +841,7 @@ int main(int argc,char** argv) try {
         unsigned trials=argc>3 && std::string_view(argv[3])!="auto"?parse(argv[3]):
             (d.n<=8192?768:144);
         require(trials<=4096,"too many trials");
-        solve(d,argv[2],trials,seed,enhanced);
+        solve(d,argv[2],trials,seed,enhanced,refine);
         if(loop){require(std::puts("done")>=0 && !std::fflush(stdout),"stdout error");}
     } while(loop && std::getchar()=='\n');
     return 0;

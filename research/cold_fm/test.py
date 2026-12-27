@@ -13,7 +13,9 @@ root = Path(os.environ.get("WORK", Path(__file__).parent / "out")).resolve()
 
 
 def invoke(*args, valid=True):
-    if args[0] == "solve" and os.environ.get("TEST_AXIS") and args[-1] != "--axis":
+    if args[0] == "solve" and os.environ.get("TEST_REFINE"):
+        args = (args[:-1] if args[-1] == "--axis" else args) + ("--refine",)
+    elif args[0] == "solve" and os.environ.get("TEST_AXIS") and args[-1] != "--axis":
         args += ("--axis",)
     p = subprocess.run([root / args[0], *args[1:]], check=False, capture_output=True)
     if p.returncode != (0 if valid else 1):
@@ -188,6 +190,56 @@ def run_checks():
             best = min(offset+w*j+j*(j-1)/2 for j in range(n+1))
             assert struct.unpack_from("<d",data,16)[0] == best
             dst.unlink()
+    # Exercise the split search with exact cancellation. Disjoint
+    # opposite vector pairs have a unique optimum when both are selected.
+    for k in (8, 12, 13, 16, 32):
+        n = 2*k+1
+        v = []
+        for a in range(k):
+            for sign in (1, -1):
+                v.extend(sign*1024 if a == j else 0 for j in range(k))
+        v.extend([0]*k)
+        src.write_bytes(pack(1, n, k, [10**12] + [1]*(n-1) + [7] + v))
+        invoke("solve", src, dst, "64", "4294967295")
+        invoke("check", src, dst)
+        data = dst.read_bytes()
+        assert data[24:] == bytes([1]*(n-1)+[0])
+        assert struct.unpack_from("<d", data, 16)[0] == 10**12+k*(2-1024**2)
+        dst.write_bytes(data[:24]+data[24:][::-1])
+        invoke("check", src, dst, valid=False)
+        dst.unlink()
+    # Exercise the shortened update range and the histogram on a flat tie.
+    n = 193
+    for k in (8, 16):
+        src.write_bytes(pack(1, n, k, [-4] + [0.5]*n + ([1]+[0]*(k-1))*n))
+        invoke("solve", src, dst, "24", "0")
+        invoke("check", src, dst)
+        assert dst.read_bytes()[24:] == bytes(n)
+        dst.unlink()
+    # A coherent field cancels half the projection. Alternating scales
+    # populate the exterior list. Check against integer prefix products.
+    for k in (16, 32, 64):
+        n = 8448
+        coeff = [1 if i%4 else 2 for i in range(n)]
+        total = sum(coeff)
+        rows = [q if j == k-1 else 0 for q in coeff for j in range(k)]
+        w = [(q*q-total*q)/2 for q in coeff]
+        src.write_bytes(pack(1,n,k,[-0.25]+w+rows))
+        invoke("solve", src, dst, "65")
+        invoke("check", src, dst)
+        data = dst.read_bytes()
+        count = sum(u*b for u,b in zip(coeff,data[24:]))
+        assert struct.unpack_from("<d",data,16)[0] == count*(count-total)/2-0.25
+        dst.unlink()
+    for b,n,k in ((2**32-1,1,1), (32, 2**32-1, 64), (32, 1048576, 64)):
+        src.write_bytes(struct.pack("<4sIII", b"FMB1", b,n,k))
+        invoke("solve", src, dst, valid=False)
+        assert not dst.exists()
+    src.write_bytes(good)
+    invoke("solve", src, dst, "1", "4294967296", valid=False)
+    for flags in [("--axis", "--refine"), ("--refine", "--axis"), ("--unknown",)]:
+        p = subprocess.run([root / "solve", src, dst, *flags], capture_output=True)
+        assert p.returncode == 1 and not dst.exists()
     for arg in ["", "-1", "abc", "1z", "4097", "4294967296"]:
         invoke("solve", src, dst, arg, valid=False)
     for seed in ["", "-1", "4294967296"]:
@@ -196,7 +248,7 @@ def run_checks():
     invoke("solve", src, "", valid=False)
     invoke("check", src, "", valid=False)
     print(
-        "238 valid rows passed, 112 enumerated, 8 cardinality oracles, malformed and boundary checks passed"
+        "248 valid rows passed, 112 enumerated, 8 cardinality oracles, malformed and boundary checks passed"
     )
 
 
