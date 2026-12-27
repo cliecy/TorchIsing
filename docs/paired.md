@@ -102,6 +102,8 @@ for seed in range(env["seed"], env["seed"] + env["pairs"]):
     assert len(pair) == 2 and {r["method"] for r in pair} == {"short", "long"}
     for r in pair:
         print(seed, r["method"], r["status"], r.get("score"), r["ms"])
+        if r["status"] in ("device_error", "not_run"):
+            raise RuntimeError("Incomplete device run")
         if r["status"] == "error":
             assert not r["hit"]
             continue
@@ -127,3 +129,15 @@ hardware and protocol. Keep development, held-out and replication runs separate.
 每对只计一次。Linux 内存为进程累计峰值，CUDA 项仅为该次 PyTorch 分配峰值。
 冷启动、复用和预计算分开报告，开发、留出和复验也应分开。旧版公开表沿用各自
 协议，不代表当前分支的结果。本页不发布私有运行记录或从少量自验推算的性能表。
+
+### CUDA failures
+
+A failed solver or verifier still waits for queued work before the timer
+stops. If synchronization succeeds, the original error counts as a miss.
+A failed device preparation, drain or memory query invalidates the run
+(exit nonzero). Inspect `device_error` and `stage`. A failed drain records
+`run_ms`, `sync_ms`, total elapsed `ms` and `sync_error` / `sync_message`
+alongside any original `error` / `message`. These measure time to failure,
+not completion. Remaining arms keep their scheduled seeds and order as
+`not_run`, without invented scores, hits or memory readings. Restart in a
+fresh process. Never aggregate a device fault as a normal deadline miss.

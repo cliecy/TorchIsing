@@ -32,3 +32,100 @@ class IntegerGraph(unittest.TestCase):
                 np.savez(path, **(data | change))
                 with self.assertRaises(ValueError):
                     load_cut(path)
+
+
+class CudaAccounting(unittest.TestCase):
+    def simulate(self, fail_run=False, fail_sync=0, available=True, fail_peak=False, deadline=5):
+        import contextlib
+        import io
+        import json
+        from unittest.mock import patch
+        from . import paired
+
+        clock = 0
+        calls = []
+        syncs = 0
+
+        def sync():
+            nonlocal clock, syncs
+            syncs += 1
+            clock += 0.008
+            if syncs == fail_sync:
+                raise RuntimeError("drain failed")
+
+        def dense(rng, seed, device, info):
+            def run(name):
+                nonlocal clock
+                calls.append((seed, name))
+                clock += 0.001
+                if fail_run and len(calls) == 1:
+                    raise ValueError("after submit")
+                return -2
+            return ("a", "b"), run
+
+        out = io.StringIO()
+        argv = "paired dense --device cuda --pairs 2 --seed 7 --ms 5 --target 0".split()
+        argv[argv.index("--ms")+1] = str(deadline)
+        with (patch.object(paired, "dense", dense),
+              patch.object(paired, "perf_counter", lambda: clock),
+              patch.object(paired.torch, "cuda") as cuda,
+              patch.object(paired.sys, "argv", argv),
+              contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO())):
+            cuda.is_available.return_value = available
+            cuda.get_device_name.return_value = "mock"
+            cuda.synchronize.side_effect = sync
+            cuda.max_memory_allocated.return_value = 42
+            if fail_peak:
+                cuda.max_memory_allocated.side_effect = RuntimeError("stats unavailable")
+            if not available:
+                with self.assertRaises(SystemExit):
+                    paired.main()
+                cuda.synchronize.assert_not_called()
+                self.assertFalse(calls)
+                return
+            rc = paired.main()
+        rows = list(map(json.loads, out.getvalue().splitlines()))[1:]
+        self.assertEqual([(r["seed"], r["method"]) for r in rows],
+                         [(7, "a"), (7, "b"), (8, "b"), (8, "a")])
+        return rc, rows, calls
+
+    def test_submitted_failure(self):
+        rc, rows, calls = self.simulate(True)
+        self.assertEqual((rc, len(calls)), (1, 4))
+        self.assertEqual(rows[0]["message"], "after submit")
+        self.assertAlmostEqual(rows[0]["ms"], 9)
+        self.assertFalse(rows[0]["hit"])
+        self.assertEqual(rows[1]["status"], "late")
+        self.assertTrue(rows[1]["quality"])
+        self.assertFalse(rows[1]["hit"])
+
+    def test_abort(self):
+        for run_error in (False, True):
+            rc, rows, calls = self.simulate(run_error, 2)
+            self.assertEqual((rc, len(calls)), (1, 1))
+            self.assertAlmostEqual(rows[0]["ms"], 9)
+            self.assertEqual(rows[0]["sync_message"], "drain failed")
+            if run_error:
+                self.assertEqual(rows[0]["message"], "after submit")
+            self.assertEqual([r["status"] for r in rows[1:]], ["not_run"] * 3)
+            for r in rows:
+                self.assertNotIn("torch_peak_allocated_bytes", r)
+                self.assertNotIn("hit", r)
+
+    def test_preflight_and_memory(self):
+        self.simulate(available=False)
+        for opts in (dict(fail_sync=1), dict(fail_peak=True)):
+            rc, rows, calls = self.simulate(**opts)
+            self.assertEqual(rc, 1)
+            self.assertEqual(rows[0]["status"], "device_error")
+            self.assertEqual(rows[-1]["status"], "not_run")
+            self.assertLessEqual(len(calls), 1)
+
+    def test_success(self):
+        rc, rows, calls = self.simulate(deadline=12)
+        self.assertEqual((rc, len(calls)), (0, 4))
+        for row in rows:
+            self.assertEqual(row["status"], "ok")
+            self.assertTrue(row["hit"])
+            self.assertEqual(row["torch_peak_allocated_bytes"], 42)
+            self.assertAlmostEqual(row["ms"], 9)

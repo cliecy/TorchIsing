@@ -157,6 +157,55 @@ def layout(rng, seed, device, info):
     return ("beam", "guard"), run
 
 
+def _trial(run, name, gpu, args, maximize):
+    if gpu:
+        setup = perf_counter()
+        try:
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+        except Exception as exc:
+            return dict(status="device_error", stage="prepare",
+                        error=type(exc).__name__, message=str(exc),
+                        prepare_ms=1000 * (perf_counter() - setup))
+
+    row = {}
+    start = perf_counter()
+    try:
+        value = run(name)
+    except Exception as exc:
+        row.update(status="error", error=type(exc).__name__, message=str(exc))
+    if gpu:
+        submitted = perf_counter()
+        try:
+            torch.cuda.synchronize()
+        except Exception as exc:
+            end = perf_counter()
+            row.update(status="device_error", stage="synchronize",
+                       sync_error=type(exc).__name__, sync_message=str(exc),
+                       run_ms=1000 * (submitted - start), sync_ms=1000 * (end - submitted),
+                       ms=1000 * (end - start))
+            return row
+    ms = 1000 * (perf_counter() - start)
+    row["ms"] = ms
+    if gpu:
+        try:
+            row["torch_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
+        except Exception as exc:
+            row.update(status="device_error", stage="memory",
+                       memory_error=type(exc).__name__, memory_message=str(exc))
+            return row
+    if "error" in row:
+        if args.target is not None:
+            row["hit"] = False
+        return row
+    timely = args.ms is None or ms <= args.ms
+    row.update(score=value, status="ok" if timely else "late")
+    if args.target is not None:
+        meets = value >= args.target if maximize else value <= args.target
+        row.update(quality=meets, hit=timely and meets)
+    return row
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("case", choices=["cut", "dense", "factor", "layout"])
@@ -200,9 +249,17 @@ def main():
                           torchising=version("torchising"), threads=torch.get_num_threads(),
                           native_and_breakout=native, maximize=maximize,
                           gpu=torch.cuda.get_device_name() if gpu else None)))
-    failed = False
+    failed = aborted = False
     for pair in range(args.pairs):
         seed = args.seed + pair
+        if aborted:
+            # CUDA cases have fixed arm names across seeds. Do not generate
+            # any more inputs or touch the device after a failed drain.
+            for order, name in enumerate(names[::-1] if pair % 2 else names):
+                print(json.dumps(dict(kind="trial", method=name, seed=seed, order=order,
+                                      first_pair=False, status="not_run",
+                                      reason="previous device error")), flush=True)
+            continue
         info = {"generator": "weak" if args.weak else args.case}
         make = {"cut": cut, "dense": dense, "factor": factor, "layout": layout}[args.case]
         options = {} if graph is None else {"graph": graph}
@@ -212,31 +269,15 @@ def main():
             info.clear()
             info.update(shared)
             row = dict(kind="trial", method=name, seed=seed, order=order, first_pair=pair == 0)
-            if gpu:
-                torch.cuda.synchronize()
-                torch.cuda.reset_peak_memory_stats()
-            start = perf_counter()
-            try:
-                value = run(name)
-                if gpu:
-                    torch.cuda.synchronize()
-                ms = 1000*(perf_counter()-start)
-                timely = args.ms is None or ms <= args.ms
-                row.update(ms=ms, score=value, status="ok" if timely else "late")
-                if args.target is not None:
-                    meets = value >= args.target if maximize else value <= args.target
-                    row.update(quality=meets, hit=timely and meets)
-            except Exception as exc:
-                failed = True
-                row.update(ms=1000*(perf_counter()-start), status="error",
-                           error=type(exc).__name__, message=str(exc))
-                if args.target is not None:
-                    row["hit"] = False
-            if sys.platform == "linux":
-                import resource
-                row["process_peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-            if gpu:
-                row["torch_peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
+            if aborted:
+                row.update(status="not_run", reason="previous device error")
+            else:
+                row.update(_trial(run, name, gpu, args, maximize))
+                aborted = row["status"] == "device_error"
+                failed |= aborted or row["status"] == "error"
+                if sys.platform == "linux":
+                    import resource
+                    row["process_peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             print(json.dumps({**row, **info}, allow_nan=False), flush=True)
     return int(failed)
 
