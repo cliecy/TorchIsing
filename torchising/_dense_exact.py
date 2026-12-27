@@ -6,6 +6,11 @@ from fractions import Fraction
 import numpy as np
 import torch
 
+try:
+    from ._dense_bins import bins as _native_bins
+except ImportError:
+    _native_bins = None
+
 _UNIT = 1 << 1074
 _BLOCK = 1 << 18
 
@@ -14,6 +19,11 @@ def _units(values):
     """Sum at most 2**18 doubles as an integer multiple of 2**-1074."""
     if values.dtype != np.float64 or values.size > _BLOCK:
         raise ValueError("invalid exact block")
+    if _native_bins is not None and values.size >= 1024 and values.flags.aligned:
+        return sum(
+            ((hi << 27) + lo) << max(0, e - 1)
+            for e, hi, lo in _native_bins(values.ravel())
+        )
     words = values.ravel().view(np.uint64)
     exp = ((words >> 52) & 2047).astype(np.intp)
     if (exp == 2047).any():
@@ -113,6 +123,7 @@ class ScreenedDense:
         self._rounded_bias = diagonal is not None and self.constant != self.bias
         self.exact = None
         self.promotions = 0
+        self.certifications = 0
         self.selective = False
         self.isolated = 0
         self._last = {}
@@ -216,13 +227,23 @@ class ScreenedDense:
         ids = [identity(bits.numpy()) for bits in near]
         values = self._last.copy()
         missing = [i for i, name in enumerate(ids) if name not in values]
+        on_grid = False
         if missing:
             self.promotions += 1
-            _, integers = self.exact._score(
-                torch.stack([near[i] for i in missing]), active
-            )
+            from ._dense_grid import certified
+
+            on_grid = active is None and certified(self.matrix, self.field)
+            if on_grid:
+                # Preserve exact key units, shortlist order, and the separate
+                # Fraction constant. No comparison of biased rounded values.
+                self.certifications += 1
+                integers = [int(Fraction(rows[ids[i]][1]) * _UNIT) for i in missing]
+            else:
+                _, integers = self.exact._score(
+                    torch.stack([near[i] for i in missing]), active
+                )
             values.update((ids[i], v) for i, v in zip(missing, integers))
-        self._last = {name: values[name] for name in ids[:128]}
+        self._last = {} if on_grid else {name: values[name] for name in ids[:128]}
         idx = choose(range(len(ids)), key=lambda i: values[ids[i]])
         return near[idx].clone(), Fraction(values[ids[idx]], _UNIT)
 

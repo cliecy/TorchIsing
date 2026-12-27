@@ -2,6 +2,7 @@ from setuptools import setup, Extension
 
 setup(
     ext_modules=[
+        Extension("torchising._dense_bins", ["torchising/dense_bins.c"], optional=True),
         Extension(
             "torchising._native",
             ["torchising/native.c", "torchising/sparse.c"],
