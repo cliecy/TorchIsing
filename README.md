@@ -87,14 +87,14 @@ python -I review/gate/gate.py
 ```
 
 Save the printed commit alongside any results. The wheel installs the
-`torchising` package. The sdist includes build sources and test files,
-but neither artifact supplies the checkout's guides, examples, gate or
-comparison scripts. Keep a checkout at the recorded commit for those.
+`torchising` package. The sdist adds build sources, tests, selected helpers
+and the wheel test runner. Keep the matching checkout for the full examples,
+installation gate, research tools and comparison scripts.
 
 The examples check original objectives and cover low-rank search, black-box
 queries, bounds and sparse graphs. Python 3.10+, PyTorch ≥2.3 and NumPy ≥1.24
 are required. Install C/C++ compilers and Python headers before building for
-native CPU search. Add `--require-native` to the gate to check the eight
+native CPU search. Add `--require-native` to the [gate](review/gate/README.md) to check the eight
 extensions. Without them, eager CPU search remains available but some sparse
 operations are unavailable. Use `python -m pip install ".[test]"` for pytest
 and SciPy. Fused NVIDIA paths need a compatible driver, CUDA PyTorch, Triton
@@ -104,7 +104,11 @@ and SM80+. For optional CUDA 12 graph routines use
 For fixed factors and changing costs see [Flux and Edge](docs/flux_edge.md), [Pulse](docs/flux_pulse.md) or [Ridge](docs/flux_ridge.md).
 For a deterministic binary reward, try [anchor search](examples/binary_anchor.py). Run `python -I examples/binary_anchor.py` from the checkout after installation.
 For ordered bits with short runs see [periodic search](docs/algorithms.md#ordered-binary-rewards).
-For independently measured square layouts see [compact transfer](examples/compact_layout.md).
+For independently measured square layouts see [compact transfer](examples/compact_layout.md)
+or [optional geometry reuse](docs/integration.md#repeated-layouts-and-independent-checks).
+From the checkout, try [low-rank replay](lrcheck/README.md),
+[experimental GP suggestions](gpq/README.md) or
+[save and verify CPU answers](docs/paired.md#save-and-verify-the-actual-synthetic-solution--保存当次返回位串).
 For an offline check of a separate external solver see [sbcheck](sbcheck/README.md).
 
 To test the installed branch without importing a local source tree, run

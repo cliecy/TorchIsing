@@ -44,7 +44,15 @@ From the source root use a fresh virtual environment with CPU PyTorch,
 then run `python -m pip install . scipy` and `python -m gpq.test_suggest`.
 The example stays in the checkout, outside the wheel. For an installed
 package check, copy just the gpq directory to a fresh directory and run
-the module from its parent. The project [MIT license](../LICENSE) applies.
+the module from its parent. Running from the checkout root can load the
+unbuilt local TorchIsing sources even after a wheel install.
+
+```sh
+# From the source root, with the installed environment active
+work=$(mktemp -d) && cp -R gpq "$work/" && (cd "$work" && python -m gpq.test_suggest)
+```
+
+The project [MIT license](../LICENSE) applies.
 
 Charge any independent training data separately. Count each initial
 target measurement and each subsequent evaluation, including retries,

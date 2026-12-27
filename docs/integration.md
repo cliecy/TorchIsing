@@ -34,7 +34,7 @@ change reported totals and the order of close candidates.
 The [core API](../README.md#api-overview) and optional Python solvers
 ship together. Import optional modules explicitly. Run the
 [examples](../examples/README.md) from a matching checkout.
-[Standalone tools](source-tools.md) need source and separate builds.
+[Standalone tools](source-tools.md) require source. Only some need a separate build.
 
 | Task | First call | Reuse and limits |
 |---|---|---|

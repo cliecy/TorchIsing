@@ -11,6 +11,10 @@ incompatible machines.
 |---|---|---|
 | [Integer cuts](../tools/forest/README.md) | `cd tools && g++ -std=c++17 -O3 -shared -fPIC forest/chain.cpp -o forest/chain.so && g++ -std=c++17 -O3 -shared -fPIC forest/cut.cpp -o forest/envelope.so && python -m forest.demo` | Linux C++17, signed graph search and two-parent fusion |
 | [Fixed forest](../research/block_forest/README.md) | `cd research/block_forest && c++ -std=c++17 example.cpp -o example && ./example` | Exact integer Ising updates on fixed forests |
+| [Low-rank replay](../lrcheck/README.md) | `python -I lrcheck/sample.py` | Installed branch, CPU score checks. Separate Linux memory example |
+| [In-memory FM](../research/ram_fm/README.md) | Follow the manual build in the linked guide | Single FP32 input, Linux GCC C++17 |
+| [Ring checks](../tools/swell_demo/README.md) | `python -m tools.swell_demo.example` | NumPy, optional Orbit comparison |
+| [GP suggestions](../gpq/README.md) | `python -m gpq.test_suggest` | Experimental CPU proposals, PyTorch and SciPy. See the installed-package check below the example in the guide |
 | [Cold FM](../research/cold_fm/README.md) | `cd research/cold_fm && ./build.sh && python3 test.py` | Little-endian 64-bit Linux, GCC C++17 and Python standard library for tests |
 | [Ridge bounds](../research/selection_bound/README.md) | `python -m research.selection_bound.prove` | NumPy, binary64 arithmetic contract |
 | [Ring](../ringopt/README.md) and [Orbit](../ringopt/ORBIT.md) | `python -m unittest ringopt.test_ring ringopt.test_orbit` | NumPy, optional local C++17 |

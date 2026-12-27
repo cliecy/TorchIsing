@@ -8,6 +8,8 @@ with the package installed. The scripts use synthetic inputs.
 |---|---|---|
 | Binary Q and fixed factors | `python -I examples/frontier_start.py` | CPU scores and three steps on one FM. Native sparse checks run only when built. |
 | Black-box reward, FM bound and COO | `python -I examples/frontier_tasks.py` | CPU, actual callback count and whether the verified gap closes. |
+| Guarded transfer | `python -I examples/guarded_layout.py` | Count source and target calls separately. [Table reuse](../docs/integration.md#repeated-layouts-and-independent-checks) is optional. |
+| Fixed-factor verification | `python -I lrcheck/sample.py` | [Original score replay](../lrcheck/README.md) on synthetic inputs |
 | Changing linear costs | `python -I examples/factor_updates.py` | CPU, keep V fixed and rescore against the new costs. |
 | Two-dimensional geometry | `python -I examples/geometry.py` | CPU, [restricted maximum](../docs/low_rank_geometry.md), ordered query verification. |
 | Sparse structure | `python -I examples/sparse_routes.py` | Requires the native structure extension. |

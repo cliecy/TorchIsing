@@ -69,9 +69,10 @@ python -I review/gate/gate.py
 ```
 
 测试可用 `python -m pip install ".[test]"` 安装 pytest 和 SciPy。
-给 gate 加 `--require-native` 会要求八项原生扩展，另见 [FlashCut](docs/cut_flash.md)。请保存 git rev-parse HEAD 的输出。wheel 安装 torchising，
-sdist 含构建源码和测试文件。两者都不提供完整指南、示例、gate 或比较脚本，
-这些需要同一提交的源码。
+给 [gate](review/gate/README.md) 加 `--require-native` 会要求八项原生扩展，另见 [FlashCut](docs/cut_flash.md)。请保存 git rev-parse HEAD 的输出。wheel 安装 torchising，
+sdist 另含构建源码、测试、部分辅助文件和[安装版测试入口](README.md#check-the-full-test-suite-against-a-wheel)。
+完整示例、安装 gate、研究工具和比较脚本不随 wheel 安装，
+请使用同一提交的源码。
 
 直接从仓库根目录运行普通 pytest 可能优先导入源码，导致已安装扩展被误判为缺失。
 安装测试依赖后，可这样检查非编辑安装的分支。完整开发测试请另用独立环境。
@@ -118,6 +119,11 @@ python -I -m pytest --import-mode=importlib -q -rs tests/test_recommend.py tests
 
 ## 复核结果
 
-从源码根目录运行 `python -I benchmarks/paired.py dense --device cpu --pairs 2 --seed 37`。
+从源码根目录按[保存并回验合成返回](docs/paired.md#save-and-verify-the-actual-synthetic-solution--保存当次返回位串)运行 CPU 命令。
+[低秩逐轮验分](lrcheck/README.md)用 `python -I lrcheck/sample.py`。
+[实验性 GP 建议器](gpq/README.md)需源码和 SciPy，目标查询另计。
+[布局几何表](docs/integration.md#repeated-layouts-and-independent-checks)仅适合位序一致的行优先方格，边长 2 至 4。
+源训练和建表不在单次目标调用内，冷启动总成本应另计两者、进程启动和首次调用。
+异常和未执行均不算交付，双方都未按时返回时无法比较按时解质量。
 逐项读法和自备图格式见[配对记录](docs/paired.md)。先确定目标和截止时间，分别看验分达标
 与按时达标，保留失败和迟到记录。历史公开表不代表本分支实测。
